@@ -1,0 +1,45 @@
+# Deepsearch Agent
+
+Deep web-search agent built with Python, LangChain, and LangGraph.
+
+## Requirements
+
+- Python 3.12+
+- uv
+
+## Quickstart
+
+```bash
+uv venv
+source .venv/bin/activate
+uv sync
+cp .env.example .env
+```
+
+Set `OPENAI_API_KEY` and `SERPER_API_KEY` in `.env` before running the CLI.
+
+## Run
+
+```bash
+uv run deepsearch "ultime novita su langgraph"
+```
+
+## Development
+
+```bash
+uv run ruff check .
+uv run pytest -q
+```
+
+## Project Layout
+
+```text
+src/deepsearch_agent/
+	agent/
+		graph.py
+		nodes.py
+		tools.py
+	config.py
+	main.py
+tests/
+```

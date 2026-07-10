@@ -1,0 +1,19 @@
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Application configuration loaded from environment variables."""
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
+    openai_model: str = Field(default="gpt-4o-mini", alias="OPENAI_MODEL")
+    model_api_base_url: str = Field(default="https://api.openai.com/v1", alias="MODEL_API_BASE_URL")
+    search_max_results: int = Field(default=5, alias="SEARCH_MAX_RESULTS")
+    serper_base_url: str = Field(default="https://google.serper.dev/search", alias="SERPER_BASE_URL")
+    serper_api_key: str = Field(default="", alias="SERPER_API_KEY")
+    serper_gl: str = Field(default="it", alias="SERPER_GL")
+    serper_hl: str = Field(default="it", alias="SERPER_HL")
+
+settings = Settings()
