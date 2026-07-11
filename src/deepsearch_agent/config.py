@@ -15,5 +15,8 @@ class Settings(BaseSettings):
     serper_api_key: str = Field(default="", alias="SERPER_API_KEY")
     serper_gl: str = Field(default="it", alias="SERPER_GL")
     serper_hl: str = Field(default="it", alias="SERPER_HL")
+    log_level: str = Field(default="INFO", alias="LOG_LEVEL")
+    log_format: str = Field(default="json", alias="LOG_FORMAT")
+    benchmark_output: str = Field(default="", alias="BENCHMARK_OUTPUT")
 
 settings = Settings()

@@ -1,12 +1,16 @@
 from __future__ import annotations
 
-import os
 import socket
+import time
 from typing import Any
 
 import httpx
 
+from deepsearch_agent.benchmark import get_current_collector
 from deepsearch_agent.config import settings
+from deepsearch_agent.observability import get_logger, trace_span
+
+logger = get_logger(__name__)
 
 
 def _extract_results(payload: dict[str, Any], max_results: int) -> list[dict[str, str]]:
@@ -71,27 +75,46 @@ def search_web(query: str, max_results: int = 5, timeout_seconds: float = 10.0) 
     }
 
     last_exc: Exception | None = None
-    for _ in range(2):
-        try:
-            response = httpx.post(
-                serper_url,
-                headers={"X-API-KEY": api_key, "Content-Type": "application/json"},
-                json=request_payload,
-                timeout=timeout_seconds,
+    started = time.perf_counter()
+    with trace_span("api.search_web", logger=logger, max_results=max_results):
+        for _ in range(2):
+            try:
+                response = httpx.post(
+                    serper_url,
+                    headers={"X-API-KEY": api_key, "Content-Type": "application/json"},
+                    json=request_payload,
+                    timeout=timeout_seconds,
+                )
+                response.raise_for_status()
+                payload = response.json()
+                break
+            except httpx.ConnectError as exc:
+                last_exc = exc
+                continue
+            except socket.gaierror as exc:
+                last_exc = exc
+                continue
+        else:
+            collector = get_current_collector()
+            if collector is not None:
+                collector.add_api_call(
+                    "serper_search",
+                    duration_ms=(time.perf_counter() - started) * 1000,
+                    status="error",
+                )
+            raise ConnectionError(
+                "Cannot reach Serper endpoint. Check DNS/network connectivity and SERPER_BASE_URL. "
+                f"Endpoint: {serper_url}. Last error: {last_exc}"
             )
-            response.raise_for_status()
-            payload = response.json()
-            break
-        except httpx.ConnectError as exc:
-            last_exc = exc
-            continue
-        except socket.gaierror as exc:
-            last_exc = exc
-            continue
-    else:
-        raise ConnectionError(
-            "Cannot reach Serper endpoint. Check DNS/network connectivity and SERPER_BASE_URL. "
-            f"Endpoint: {serper_url}. Last error: {last_exc}"
+
+    results = _extract_results(payload, max_results)
+    collector = get_current_collector()
+    if collector is not None:
+        collector.add_api_call(
+            "serper_search",
+            duration_ms=(time.perf_counter() - started) * 1000,
+            status="ok",
+            result_count=len(results),
         )
 
-    return _extract_results(payload, max_results)
+    return results

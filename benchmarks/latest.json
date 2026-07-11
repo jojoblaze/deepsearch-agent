@@ -1,0 +1,118 @@
+{
+  "query": "chi \u00e8 satoshi nakamoto?",
+  "started_at": 1783806896.9770834,
+  "total_duration_ms": 191837.09,
+  "outcome": "ok",
+  "error": null,
+  "node_timings_ms": {
+    "plan_query": 3987.07,
+    "web_search": 5235.78,
+    "search_evaluation": 87839.88,
+    "select_best_results": 0.13,
+    "browse_pages": 17680.48,
+    "synthesize_answer": 77088.82
+  },
+  "api_calls": [
+    {
+      "api_name": "serper_search",
+      "duration_ms": 1096.45,
+      "status": "ok",
+      "result_count": 5
+    },
+    {
+      "api_name": "serper_search",
+      "duration_ms": 1270.04,
+      "status": "ok",
+      "result_count": 5
+    },
+    {
+      "api_name": "serper_search",
+      "duration_ms": 1984.3,
+      "status": "ok",
+      "result_count": 5
+    },
+    {
+      "api_name": "serper_search",
+      "duration_ms": 884.54,
+      "status": "ok",
+      "result_count": 5
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 763.39,
+      "status": "ok",
+      "url": "https://www.repubblica.it/economia/2026/04/08/news/satoshi_nakamoto_bitcoin_adam_back-425270907/"
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 1527.77,
+      "status": "ok",
+      "url": "https://www.arte.tv/it/videos/RC-021581/il-mistero-satoshi-alle-origini-dei-bitcoin/"
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 4394.56,
+      "status": "ok",
+      "url": "https://www.apogeonline.com/libri/il-misterioso-signor-nakamoto-benjamin-wallace/?srsltid=AfmBOooiU8gkvFSJQA45Oc52rqozcLIcUu3qoP3BWlU-g06HgL6utUiB"
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 111.64,
+      "status": "ok",
+      "url": "https://www.bitstack-app.com/it/comprendre-bitcoin/perche-bitcoin-e-stato-creato"
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 5376.95,
+      "status": "ok",
+      "url": "https://www.arte.tv/it/videos/RC-021581/il-mistero-satoshi-alle-origini-dei-bitcoin/"
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 698.74,
+      "status": "ok",
+      "url": "https://www.fastweb.it/fastweb-plus/digital-magazine/satoshi-nakamoto-il-rebus-dietro-l-ideatore-di-bitcoin/"
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 146.56,
+      "status": "ok",
+      "url": "https://www.corriere.it/tecnologia/26_aprile_10/satoshi-nakamoto-e-adam-back-la-nuova-teoria-sull-identita-dell-ideatore-di-bitcoin-b97b8a3c-d850-43e3-a68f-5c258495axlk.shtml"
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 327.68,
+      "status": "ok",
+      "url": "https://www.fastweb.it/fastweb-plus/digital-magazine/satoshi-nakamoto-il-rebus-dietro-l-ideatore-di-bitcoin/"
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 3756.94,
+      "status": "ok",
+      "url": "https://masterx.iulm.it/today/il-new-york-times-svela-lidentita-dellinventore-del-bitcoin-lui-nega/"
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 159.2,
+      "status": "ok",
+      "url": "https://www.infrajournal.com/it/cos-e-blockchain-bitcoin-storia"
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 116.94,
+      "status": "ok",
+      "url": "https://www.apogeonline.com/contrib/uploads/tutto-sulle-crypto-prefazione.pdf?srsltid=AfmBOooDuF31fgToDwFxcDM0FKNSFjGOwUagJExJwXSBBTLpPsc9PqrZ"
+    },
+    {
+      "api_name": "browse_url",
+      "duration_ms": 298.03,
+      "status": "ok",
+      "url": "https://finst.com/it/learn/articles/who-is-satoshi-nakamoto"
+    }
+  ],
+  "counters": {
+    "planned_queries": 4,
+    "selected_results": 12,
+    "browsed_urls": 12
+  }
+}

@@ -24,6 +24,12 @@ Set `OPENAI_API_KEY` and `SERPER_API_KEY` in `.env` before running the CLI.
 uv run deepsearch "ultime novita su langgraph"
 ```
 
+Run with benchmark artifact output:
+
+```bash
+uv run deepsearch "ultime novita su langgraph" --benchmark-output benchmarks/latest.json
+```
+
 ## Export Workflow Diagram (Mermaid)
 
 Workflow diagram source file: [graph.mmd](graph.mmd).
@@ -44,6 +50,39 @@ uv run deepsearch --mermaid-output docs/workflow.mmd "ultime novita su langgraph
 uv run ruff check .
 uv run pytest -q
 ```
+
+## Observability
+
+- Structured logs are enabled by default (`LOG_FORMAT=json`).
+- Each run emits correlation fields: `run_id`, `query_id`, and `span_id`.
+- Main workflow steps and API calls are traced with duration and status.
+- Optional benchmark artifact can be exported with `--benchmark-output` or `BENCHMARK_OUTPUT`.
+
+Example log line (JSON):
+
+```json
+{"timestamp":"2026-07-11T12:00:00Z","level":"INFO","logger":"deepsearch_agent.main","message":"query_start","run_id":"...","query_id":"...","span_id":null,"event_name":"query_start"}
+```
+
+## Benchmarks
+
+Methodology:
+- Fixed query set
+- Stable network conditions
+- End-to-end latency from CLI invoke to final answer
+- Success rate based on non-error outcomes
+
+Reproducible command:
+
+```bash
+uv run deepsearch "ultime novita su langgraph" --benchmark-output benchmarks/latest.json
+```
+
+Latest benchmark table:
+
+| Run Date (UTC) | Query Set Size | Success Rate | p50 Latency (ms) | p95 Latency (ms) | Avg Selected Results | Notes |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| pending | pending | pending | pending | pending | pending | Run local benchmark and update this row |
 
 ## Project Layout
 

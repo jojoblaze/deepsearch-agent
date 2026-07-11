@@ -20,6 +20,14 @@ class _FakeApp:
         return {"answer": "should not be called"}
 
 
+class _FakeInvokeApp:
+    def get_graph(self) -> _FakeGraphView:
+        return _FakeGraphView()
+
+    def invoke(self, _: dict[str, str]) -> dict[str, str]:
+        return {"answer": "ok"}
+
+
 def test_mermaid_output_ignores_query(monkeypatch, tmp_path, capsys) -> None:
     app = _FakeApp()
     output_path = tmp_path / "graph.mmd"
@@ -60,3 +68,28 @@ def test_no_args_prints_usage_and_exits(monkeypatch, capsys) -> None:
 
     captured = capsys.readouterr()
     assert "usage:" in captured.out.lower()
+
+
+def test_benchmark_output_writes_json(monkeypatch, tmp_path, capsys) -> None:
+    app = _FakeInvokeApp()
+    benchmark_path = tmp_path / "benchmark.json"
+
+    monkeypatch.setattr(cli_main, "build_graph", lambda: app)
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "deepsearch",
+            "agent",
+            "benchmark",
+            "query",
+            "--benchmark-output",
+            str(benchmark_path),
+        ],
+    )
+
+    cli_main.main()
+
+    assert benchmark_path.exists()
+    assert "total_duration_ms" in benchmark_path.read_text(encoding="utf-8")
+    captured = capsys.readouterr()
+    assert "ok" in captured.out

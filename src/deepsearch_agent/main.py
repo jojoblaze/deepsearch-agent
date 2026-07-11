@@ -4,15 +4,26 @@ import argparse
 from pathlib import Path
 
 from deepsearch_agent.agent.graph import build_graph
+from deepsearch_agent.benchmark import BenchmarkCollector, set_current_collector
+from deepsearch_agent.config import settings
+from deepsearch_agent.observability import get_logger, init_logging, set_run_context, trace_span
 
 
 def main() -> None:
+    init_logging(settings.log_level, settings.log_format)
+    logger = get_logger(__name__)
+
     parser = argparse.ArgumentParser(description="Deep search CLI agent")
     parser.add_argument("query", nargs="*", help="Query to search on the web")
     parser.add_argument(
         "--mermaid-output",
         metavar="PATH",
         help="Write the workflow Mermaid diagram to PATH (for example: graph.mmd)",
+    )
+    parser.add_argument(
+        "--benchmark-output",
+        metavar="PATH",
+        help="Write benchmark metrics JSON to PATH",
     )
     args = parser.parse_args()
 
@@ -32,8 +43,41 @@ def main() -> None:
 
     if args.query:
         query = " ".join(args.query).strip()
-        result = app.invoke({"query": query})
-        print(result.get("answer", "No answer generated."))
+        run_id, query_id = set_run_context(query=query)
+        collector = BenchmarkCollector(query=query)
+        set_current_collector(collector)
+        logger.info(
+            "query_start",
+            extra={"event": {"event_name": "query_start", "run_id": run_id, "query_id": query_id}},
+        )
+
+        try:
+            with trace_span("cli.invoke", logger=logger, query=query):
+                result = app.invoke({"query": query})
+
+            error: str | None = None
+            if isinstance(result, dict):
+                explicit_error = result.get("error")
+                if isinstance(explicit_error, str) and explicit_error:
+                    error = explicit_error
+                answer = result.get("answer")
+                if isinstance(answer, str) and answer.startswith("Search failed:"):
+                    error = answer
+
+            collector.mark_outcome("error" if error else "ok", error=error)
+
+            benchmark_output = args.benchmark_output or settings.benchmark_output
+            if benchmark_output:
+                collector.write_json(benchmark_output)
+                logger.info(
+                    "benchmark_written",
+                    extra={"event": {"event_name": "benchmark_written", "path": benchmark_output}},
+                )
+
+            logger.info("query_end", extra={"event": {"event_name": "query_end", "outcome": collector.outcome}})
+            print(result.get("answer", "No answer generated."))
+        finally:
+            set_current_collector(None)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 from __future__ import annotations
 from html.parser import HTMLParser
+import time
 from typing import Any, Callable, TypedDict
 
 import httpx
@@ -8,11 +9,15 @@ from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
 
+from deepsearch_agent.benchmark import get_current_collector
 from deepsearch_agent.config import Settings
+from deepsearch_agent.observability import get_logger, trace_span
 from langchain.agents.middleware import wrap_tool_call
 
 from pydantic import BaseModel, Field
 # from agents import Agent,ModelSettings
+
+logger = get_logger(__name__)
 
 class AgentState(TypedDict, total=False):
     query: str
@@ -60,17 +65,30 @@ def _extract_text_from_html(html: str) -> str:
 
 
 def default_browse_fn(url: str, timeout_seconds: float = 10.0) -> str:
-    response = httpx.get(
-        url,
-        timeout=timeout_seconds,
-        follow_redirects=True,
-        headers={"User-Agent": "deepsearch-agent/0.1"},
-    )
-    response.raise_for_status()
-    content_type = response.headers.get("content-type", "").lower()
-    if "html" in content_type:
-        return _extract_text_from_html(response.text)
-    return " ".join(response.text.split())
+    started = time.perf_counter()
+    with trace_span("api.browse_url", logger=logger, url=url):
+        response = httpx.get(
+            url,
+            timeout=timeout_seconds,
+            follow_redirects=True,
+            headers={"User-Agent": "deepsearch-agent/0.1"},
+        )
+        response.raise_for_status()
+        content_type = response.headers.get("content-type", "").lower()
+        if "html" in content_type:
+            text = _extract_text_from_html(response.text)
+        else:
+            text = " ".join(response.text.split())
+
+    collector = get_current_collector()
+    if collector is not None:
+        collector.add_api_call(
+            "browse_url",
+            duration_ms=(time.perf_counter() - started) * 1000,
+            status="ok",
+            url=url,
+        )
+    return text
 
 
 def default_llm_factory(app_settings: Settings) -> ChatOpenAI:
@@ -82,8 +100,17 @@ def default_llm_factory(app_settings: Settings) -> ChatOpenAI:
 @wrap_tool_call
 def log_tool_calls(request, handler):
     call = request.tool_call
-    print(f"  [middleware] calling {call['name']} with {call['args']}")
+    logger.info(
+        "tool_call",
+        extra={"event": {"event_name": "tool_call", "tool_name": call["name"], "tool_args": call["args"]}},
+    )
     return handler(request)
+
+
+def _record_node_timing(node_name: str, started: float) -> None:
+    collector = get_current_collector()
+    if collector is not None:
+        collector.add_node_timing(node_name, (time.perf_counter() - started) * 1000)
 
 
 PLANNER_AGENT_INSTRUCTIONS = """You are a research planning assistant. Given a user query, generate a set of distinct web search queries \
@@ -220,247 +247,273 @@ def build_nodes(
 
     def plan_query(state: AgentState) -> AgentState:
         """Plan a set of web search queries to answer the user's query."""
-
-        query = state.get("query", "").strip()
-        if not query:
-            return {"error": "Empty query provided."}
-        
+        started = time.perf_counter()
         try:
-            llm = llm_factory(app_settings)
-        except Exception as exc:  # noqa: BLE001
-            return {"error": f"Cannot initialize LLM: {exc}"}
-        
-        structured_plan = _invoke_structured_response(
-            llm,
-            schema=WebSearchPlan,
-            system_prompt=PLANNER_AGENT_INSTRUCTIONS,
-            user_content=query,
-            agent_factory=agent_factory,
-            agent_name="planning_agent",
-        )
+            with trace_span("node.plan_query", logger=logger):
+                query = state.get("query", "").strip()
+                if not query:
+                    return {"error": "Empty query provided."}
 
-        results = []
-        if isinstance(structured_plan, WebSearchPlan) and structured_plan.searches:
-            for search in structured_plan.searches:
-                results.append({"reason": search.reason, "query": search.query})
-                # print(f"Planned search: reason='{search.reason}', query='{search.query}'")
-        elif isinstance(structured_plan, dict):
-            searches = structured_plan.get("searches", [])
-            if searches and isinstance(searches[0], dict):
-                for search in searches:
-                    reason = search.get("reason", "No reason provided.")
-                    query = search.get("query", "").strip()
-                    if query:
-                        results.append({"reason": reason, "query": query})
-                        # print(f"Planned search: reason='{reason}', query='{query}'")
-        return {"search_tasks": results}
+                try:
+                    llm = llm_factory(app_settings)
+                except Exception as exc:  # noqa: BLE001
+                    return {"error": f"Cannot initialize LLM: {exc}"}
+
+                structured_plan = _invoke_structured_response(
+                    llm,
+                    schema=WebSearchPlan,
+                    system_prompt=PLANNER_AGENT_INSTRUCTIONS,
+                    user_content=query,
+                    agent_factory=agent_factory,
+                    agent_name="planning_agent",
+                )
+
+                results = []
+                if isinstance(structured_plan, WebSearchPlan) and structured_plan.searches:
+                    for search in structured_plan.searches:
+                        results.append({"reason": search.reason, "query": search.query})
+                elif isinstance(structured_plan, dict):
+                    searches = structured_plan.get("searches", [])
+                    if searches and isinstance(searches[0], dict):
+                        for search in searches:
+                            reason = search.get("reason", "No reason provided.")
+                            query = search.get("query", "").strip()
+                            if query:
+                                results.append({"reason": reason, "query": query})
+
+                collector = get_current_collector()
+                if collector is not None:
+                    collector.increment("planned_queries", len(results))
+                return {"search_tasks": results}
+        finally:
+            _record_node_timing("plan_query", started)
 
     def web_search(state: AgentState) -> AgentState:
         """Perform web searches for the planned queries and return the results."""
-
-        tasks = state.get("search_tasks", [])
-        if not tasks:
-            return {"error": "No search tasks available for search."}
-        # print (f"Performing web search for tasks: {tasks}")
-        search_results_list = []
-        for task in tasks:
-            try:
-                # print(f"Performing web search for query: {task['query']}")
-                task_result = search_fn(task["query"], app_settings.search_max_results)
-                result_items = []
-                for tr in task_result:
-                    # print(f"Web search results: {tr}")
-                    if not isinstance(tr, dict):
-                        continue
-                    url = (tr.get("url") or "").strip()
-                    if not url:
-                        continue
-                    wsr = WebSearchResultItem(
-                        title=(tr.get("title") or "Untitled").strip(),
-                        url=url,
-                        snippet=(tr.get("snippet") or "").strip(),
-                    )
-                    result_items.append(wsr.model_dump())
-                webSearchResults = WebSearchResult(query=task["query"], results=result_items)
-                # print(f"--- {webSearchResults}")
-                search_results_list.append(webSearchResults)
-            except Exception as exc:  # noqa: BLE001
-                return {"error": f"Web search failed: {exc}"}
-        results = WebSearchPlanResult(searches=search_results_list)
-        # print(f"Web search results: {results}")
-        return {"search_results": results}
+        started = time.perf_counter()
+        try:
+            with trace_span("node.web_search", logger=logger):
+                tasks = state.get("search_tasks", [])
+                if not tasks:
+                    return {"error": "No search tasks available for search."}
+                search_results_list = []
+                for task in tasks:
+                    try:
+                        task_result = search_fn(task["query"], app_settings.search_max_results)
+                        result_items = []
+                        for tr in task_result:
+                            if not isinstance(tr, dict):
+                                continue
+                            url = (tr.get("url") or "").strip()
+                            if not url:
+                                continue
+                            wsr = WebSearchResultItem(
+                                title=(tr.get("title") or "Untitled").strip(),
+                                url=url,
+                                snippet=(tr.get("snippet") or "").strip(),
+                            )
+                            result_items.append(wsr.model_dump())
+                        webSearchResults = WebSearchResult(query=task["query"], results=result_items)
+                        search_results_list.append(webSearchResults)
+                    except Exception as exc:  # noqa: BLE001
+                        return {"error": f"Web search failed: {exc}"}
+                results = WebSearchPlanResult(searches=search_results_list)
+                return {"search_results": results}
+        finally:
+            _record_node_timing("web_search", started)
 
     def search_evaluation(state: AgentState) -> AgentState:
         """Evaluate the relevance of web search results and return a navigation plan."""
-
-        search_results = state.get("search_results", [])
-        if not search_results:
-            return {"error": "No evaluation tasks available for search."}
-
-        results_payload: dict[str, Any] = {}
-        if isinstance(search_results, BaseModel):
-            results_payload = search_results.model_dump()
-            evaluation_input = search_results.model_dump_json(indent=2)
-        elif isinstance(search_results, dict):
-            results_payload = search_results
-            evaluation_input = str(search_results)
-        else:
-            evaluation_input = str(search_results)
-        
+        started = time.perf_counter()
         try:
-            llm = llm_factory(app_settings)
-        except Exception as exc:  # noqa: BLE001
-            return {"error": f"Cannot initialize LLM: {exc}"}
-        
-        structured_plan = _invoke_structured_response(
-            llm,
-            schema=WebSearchNavigationPlan,
-            system_prompt=SEARCH_RESULTS_EVALUATION_INSTRUCTIONS,
-            user_content=evaluation_input,
-            agent_factory=agent_factory,
-            agent_name="search evaluator agent",
-        )
+            with trace_span("node.search_evaluation", logger=logger):
+                search_results = state.get("search_results", [])
+                if not search_results:
+                    return {"error": "No evaluation tasks available for search."}
 
-        # print(f"Search evaluation agent response: {response}")
+                results_payload: dict[str, Any] = {}
+                if isinstance(search_results, BaseModel):
+                    results_payload = search_results.model_dump()
+                    evaluation_input = search_results.model_dump_json(indent=2)
+                elif isinstance(search_results, dict):
+                    results_payload = search_results
+                    evaluation_input = str(search_results)
+                else:
+                    evaluation_input = str(search_results)
 
-        evaluated_items: list[dict[str, str]] = []
+                try:
+                    llm = llm_factory(app_settings)
+                except Exception as exc:  # noqa: BLE001
+                    return {"error": f"Cannot initialize LLM: {exc}"}
 
-        if isinstance(structured_plan, WebSearchNavigationPlan):
-            navigation_items = structured_plan.searches
-        elif isinstance(structured_plan, dict):
-            navigation_items = structured_plan.get("searches", [])
-        else:
-            navigation_items = []
+                structured_plan = _invoke_structured_response(
+                    llm,
+                    schema=WebSearchNavigationPlan,
+                    system_prompt=SEARCH_RESULTS_EVALUATION_INSTRUCTIONS,
+                    user_content=evaluation_input,
+                    agent_factory=agent_factory,
+                    agent_name="search evaluator agent",
+                )
 
-        searches_by_query: dict[str, list[dict[str, str]]] = {}
-        for search in results_payload.get("searches", []):
-            query = (search.get("query") or "").strip()
-            items = search.get("results") or []
-            if query and isinstance(items, list):
-                searches_by_query[query] = [item for item in items if isinstance(item, dict)]
+                evaluated_items: list[dict[str, str]] = []
 
-        for nav in navigation_items:
-            if isinstance(nav, BaseModel):
-                nav_data = nav.model_dump()
-            elif isinstance(nav, dict):
-                nav_data = nav
-            else:
-                continue
+                if isinstance(structured_plan, WebSearchNavigationPlan):
+                    navigation_items = structured_plan.searches
+                elif isinstance(structured_plan, dict):
+                    navigation_items = structured_plan.get("searches", [])
+                else:
+                    navigation_items = []
 
-            query = (nav_data.get("query") or "").strip()
-            url = (nav_data.get("url") or "").strip()
-            if not query or not url:
-                continue
+                searches_by_query: dict[str, list[dict[str, str]]] = {}
+                for search in results_payload.get("searches", []):
+                    query = (search.get("query") or "").strip()
+                    items = search.get("results") or []
+                    if query and isinstance(items, list):
+                        searches_by_query[query] = [item for item in items if isinstance(item, dict)]
 
-            for item in searches_by_query.get(query, []):
-                if (item.get("url") or "").strip() == url:
-                    evaluated_items.append({
-                        "query": query,
-                        "title": (item.get("title") or "Untitled").strip(),
-                        "url": url,
-                        "snippet": (item.get("snippet") or "").strip(),
-                        "reason": (nav_data.get("reason") or "").strip(),
-                        "relevance_score": float(nav_data.get("relevance_score", 0)),
-                    })
-                    break
+                for nav in navigation_items:
+                    if isinstance(nav, BaseModel):
+                        nav_data = nav.model_dump()
+                    elif isinstance(nav, dict):
+                        nav_data = nav
+                    else:
+                        continue
 
-        if not evaluated_items:
-            return {"error": "Search evaluation did not select any usable results."}
+                    query = (nav_data.get("query") or "").strip()
+                    url = (nav_data.get("url") or "").strip()
+                    if not query or not url:
+                        continue
 
-        return {"search_results": evaluated_items}
+                    for item in searches_by_query.get(query, []):
+                        if (item.get("url") or "").strip() == url:
+                            evaluated_items.append({
+                                "query": query,
+                                "title": (item.get("title") or "Untitled").strip(),
+                                "url": url,
+                                "snippet": (item.get("snippet") or "").strip(),
+                                "reason": (nav_data.get("reason") or "").strip(),
+                                "relevance_score": float(nav_data.get("relevance_score", 0)),
+                            })
+                            break
+
+                if not evaluated_items:
+                    return {"error": "Search evaluation did not select any usable results."}
+
+                return {"search_results": evaluated_items}
+        finally:
+            _record_node_timing("search_evaluation", started)
 
     def select_best_results(state: AgentState) -> AgentState:
         """Select the best search results based on relevance scores for each query, keeping the top 3 results per query."""
+        started = time.perf_counter()
+        try:
+            with trace_span("node.select_best_results", logger=logger):
+                search_results = state.get("search_results", [])
+                if not search_results:
+                    return {"error": "No search results available for selection."}
 
-        search_results = state.get("search_results", [])
-        if not search_results:
-            return {"error": "No search results available for selection."}
+                grouped_results: dict[str, list[dict[str, Any]]] = {}
+                for result in search_results:
+                    if not isinstance(result, dict):
+                        continue
+                    query = (result.get("query") or "").strip()
+                    if not query:
+                        continue
+                    grouped_results.setdefault(query, []).append(result)
 
-        # Group results by query and keep the top 3 by relevance for each query.
-        grouped_results: dict[str, list[dict[str, Any]]] = {}
-        for result in search_results:
-            if not isinstance(result, dict):
-                continue
-            query = (result.get("query") or "").strip()
-            if not query:
-                continue
-            grouped_results.setdefault(query, []).append(result)
+                if not grouped_results:
+                    return {"error": "No valid search results available for selection."}
 
-        if not grouped_results:
-            return {"error": "No valid search results available for selection."}
+                best_results: list[dict[str, Any]] = []
+                for query_results in grouped_results.values():
+                    sorted_results = sorted(
+                        query_results,
+                        key=lambda x: float(x.get("relevance_score", 0) or 0),
+                        reverse=True,
+                    )
+                    best_results.extend(sorted_results[:3])
 
-        best_results: list[dict[str, Any]] = []
-        for query_results in grouped_results.values():
-            sorted_results = sorted(
-                query_results,
-                key=lambda x: float(x.get("relevance_score", 0) or 0),
-                reverse=True,
-            )
-            best_results.extend(sorted_results[:3])
+                collector = get_current_collector()
+                if collector is not None:
+                    collector.increment("selected_results", len(best_results))
 
-        return {"search_results": best_results}
+                return {"search_results": best_results}
+        finally:
+            _record_node_timing("select_best_results", started)
     
     def browse_pages(state: AgentState) -> AgentState:
         """Browse the web pages of the selected search results and enrich them with page content."""
+        started = time.perf_counter()
+        try:
+            with trace_span("node.browse_pages", logger=logger):
+                search_results = state.get("search_results", [])
+                if not search_results:
+                    return {"error": "No search results available for browsing."}
 
-        search_results = state.get("search_results", [])
-        if not search_results:
-            return {"error": "No search results available for browsing."}
+                browsed_results: list[dict[str, Any]] = []
+                for result in search_results:
+                    if not isinstance(result, dict):
+                        continue
 
-        browsed_results: list[dict[str, Any]] = []
-        for result in search_results:
-            if not isinstance(result, dict):
-                continue
+                    url = (result.get("url") or "").strip()
+                    if not url:
+                        continue
 
-            url = (result.get("url") or "").strip()
-            if not url:
-                continue
+                    enriched_result = dict(result)
+                    try:
+                        page_content = browse_fn(url).strip()
+                        enriched_result["page_content"] = _prepare_page_content(page_content)
+                        enriched_result.pop("browse_error", None)
+                    except Exception as exc:  # noqa: BLE001
+                        enriched_result["page_content"] = ""
+                        enriched_result["browse_error"] = str(exc)
+                    browsed_results.append(enriched_result)
 
-            enriched_result = dict(result)
-            try:
-                page_content = browse_fn(url).strip()
-                enriched_result["page_content"] = _prepare_page_content(page_content)
-                enriched_result.pop("browse_error", None)
-            except Exception as exc:  # noqa: BLE001
-                enriched_result["page_content"] = ""
-                enriched_result["browse_error"] = str(exc)
-            browsed_results.append(enriched_result)
+                if not browsed_results:
+                    return {"error": "No browsable search results were found."}
 
-        if not browsed_results:
-            return {"error": "No browsable search results were found."}
+                collector = get_current_collector()
+                if collector is not None:
+                    collector.increment("browsed_urls", len(browsed_results))
 
-        return {"search_results": browsed_results}
+                return {"search_results": browsed_results}
+        finally:
+            _record_node_timing("browse_pages", started)
 
     def synthesize_answer(state: AgentState) -> AgentState:
         """Synthesize an answer based on the browsed search results."""
-
-        if state.get("error"):
-            return {"answer": f"Search failed: {state['error']}"}
-
-        query = state.get("query", "")
-        results = state.get("search_results", [])
-        if not results:
-            return {"answer": f"No useful web results found for: {query}"}
-
+        started = time.perf_counter()
         try:
-            llm = llm_factory(app_settings)
-        except Exception as exc:  # noqa: BLE001
-            return {"answer": f"Cannot initialize LLM: {exc}"}
+            with trace_span("node.synthesize_answer", logger=logger):
+                if state.get("error"):
+                    return {"answer": f"Search failed: {state['error']}"}
 
-        sources = "\n".join(
-            f"- {item.get('title', 'Untitled')} | {item.get('url', '')} | {item.get('page_content') or item.get('snippet', '')}"
-            for item in results
-        )
-        prompt = (
-            SYNTHESIZER_AGENT_INSTRUCTIONS + "\n\n"
-            f"Query: {query}\n\n"
-            f"Sources:\n{sources}"
-        )
-        try:
-            response = llm.invoke([HumanMessage(content=prompt)])
-        except Exception as exc:  # noqa: BLE001
-            return {"answer": f"LLM synthesis failed: {exc}"}
-        content = response.content if isinstance(response.content, str) else str(response.content)
-        return {"answer": content}
+                query = state.get("query", "")
+                results = state.get("search_results", [])
+                if not results:
+                    return {"answer": f"No useful web results found for: {query}"}
+
+                try:
+                    llm = llm_factory(app_settings)
+                except Exception as exc:  # noqa: BLE001
+                    return {"answer": f"Cannot initialize LLM: {exc}"}
+
+                sources = "\n".join(
+                    f"- {item.get('title', 'Untitled')} | {item.get('url', '')} | {item.get('page_content') or item.get('snippet', '')}"
+                    for item in results
+                )
+                prompt = (
+                    SYNTHESIZER_AGENT_INSTRUCTIONS + "\n\n"
+                    f"Query: {query}\n\n"
+                    f"Sources:\n{sources}"
+                )
+                try:
+                    response = llm.invoke([HumanMessage(content=prompt)])
+                except Exception as exc:  # noqa: BLE001
+                    return {"answer": f"LLM synthesis failed: {exc}"}
+                content = response.content if isinstance(response.content, str) else str(response.content)
+                return {"answer": content}
+        finally:
+            _record_node_timing("synthesize_answer", started)
 
     return plan_query, web_search, search_evaluation, select_best_results, browse_pages, synthesize_answer
