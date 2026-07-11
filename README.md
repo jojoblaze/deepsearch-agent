@@ -24,6 +24,18 @@ Set `OPENAI_API_KEY` and `SERPER_API_KEY` in `.env` before running the CLI.
 uv run deepsearch "ultime novita su langgraph"
 ```
 
+## Export Workflow Diagram (Mermaid)
+
+```bash
+uv run deepsearch --mermaid-output docs/workflow.mmd
+```
+
+When `--mermaid-output` is present, the command only exports the Mermaid file and ignores any query arguments.
+
+```bash
+uv run deepsearch --mermaid-output docs/workflow.mmd "ultime novita su langgraph"
+```
+
 ## Development
 
 ```bash
