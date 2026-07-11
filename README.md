@@ -1,6 +1,6 @@
 # Deepsearch Agent
 
-Deep web-search agent built with Python, LangChain, and LangGraph.
+Production-ready deep web-search agent for AI applications, built with Python, LangChain, and LangGraph.
 
 ## Requirements
 
@@ -25,6 +25,8 @@ uv run deepsearch "ultime novita su langgraph"
 ```
 
 ## Export Workflow Diagram (Mermaid)
+
+Workflow diagram source file: [graph.mmd](graph.mmd).
 
 ```bash
 uv run deepsearch --mermaid-output docs/workflow.mmd
@@ -55,3 +57,11 @@ src/deepsearch_agent/
 	main.py
 tests/
 ```
+
+## License
+
+This project is licensed under the MIT License.
+See the [LICENSE](LICENSE) file for details.
+
+Note: this project integrates third-party services (e.g. OpenAI and Serper APIs).
+Usage of those services is subject to their respective Terms of Service and pricing.
