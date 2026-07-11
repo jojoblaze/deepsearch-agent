@@ -1,6 +1,6 @@
 # Deepsearch Agent
 
-Production-ready deep web-search agent for AI applications, built with Python, LangChain, and LangGraph.
+Portfolio deep web-search agent for AI applications, built with Python, LangChain, and LangGraph.
 
 ## Requirements
 
