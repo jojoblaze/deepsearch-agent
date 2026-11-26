@@ -18,5 +18,8 @@ class Settings(BaseSettings):
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
     log_format: str = Field(default="json", alias="LOG_FORMAT")
     benchmark_output: str = Field(default="", alias="BENCHMARK_OUTPUT")
+    langfuse_api_key: str = Field(default="", alias="LANGFUSE_PUBLIC_KEY")
+    langfuse_secret_key: str = Field(default="", alias="LANGFUSE_SECRET_KEY")
+    langfuse_base_url_key: str = Field(default="", alias="LANGFUSE_BASE_URL")
 
 settings = Settings()

@@ -17,6 +17,7 @@ cp .env.example .env
 ```
 
 Set `OPENAI_API_KEY` and `SERPER_API_KEY` in `.env` before running the CLI.
+To enable Langfuse traces, also set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` (for local Langfuse use `http://localhost:3000`).
 
 ## Run
 
@@ -57,6 +58,7 @@ uv run pytest -q
 - Each run emits correlation fields: `run_id`, `query_id`, and `span_id`.
 - Main workflow steps and API calls are traced with duration and status.
 - Optional benchmark artifact can be exported with `--benchmark-output` or `BENCHMARK_OUTPUT`.
+- Langfuse tracing is enabled automatically when all `LANGFUSE_*` variables are present.
 
 Example log line (JSON):
 

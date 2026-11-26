@@ -1,5 +1,6 @@
 from __future__ import annotations
 from html.parser import HTMLParser
+import inspect
 import time
 from typing import Any, Callable, TypedDict
 
@@ -8,6 +9,7 @@ import httpx
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
+from langfuse import Langfuse
 
 from deepsearch_agent.benchmark import get_current_collector
 from deepsearch_agent.config import Settings
@@ -15,9 +17,47 @@ from deepsearch_agent.observability import get_logger, trace_span
 from langchain.agents.middleware import wrap_tool_call
 
 from pydantic import BaseModel, Field
+from langfuse.langchain import CallbackHandler
+from deepsearch_agent.config import settings
+
 # from agents import Agent,ModelSettings
 
 logger = get_logger(__name__)
+
+langfuse_handler: CallbackHandler | None = None
+if settings.langfuse_api_key and settings.langfuse_secret_key and settings.langfuse_base_url_key:
+    try:
+        Langfuse(
+            public_key=settings.langfuse_api_key,
+            secret_key=settings.langfuse_secret_key,
+            host=settings.langfuse_base_url_key,
+        )
+        langfuse_handler = CallbackHandler()
+    except Exception as exc:
+        logger.warning("Langfuse initialization failed: %s", exc)
+
+
+def _accepts_invoke_config(invoke_fn: Callable[..., Any]) -> bool:
+    try:
+        invoke_parameters = inspect.signature(invoke_fn).parameters
+    except (TypeError, ValueError):
+        return False
+
+    return "config" in invoke_parameters or any(
+        parameter.kind == inspect.Parameter.VAR_KEYWORD for parameter in invoke_parameters.values()
+    )
+
+
+def _invoke_with_optional_langfuse_callbacks(runnable: Any, payload: Any) -> Any:
+    invoke_fn = getattr(runnable, "invoke", None)
+    if not callable(invoke_fn):
+        raise TypeError("Runnable does not expose a callable invoke method.")
+
+    invoke_kwargs: dict[str, Any] = {}
+    if langfuse_handler is not None and _accepts_invoke_config(invoke_fn):
+        invoke_kwargs["config"] = {"callbacks": [langfuse_handler]}
+
+    return invoke_fn(payload, **invoke_kwargs)
 
 class AgentState(TypedDict, total=False):
     query: str
@@ -212,11 +252,12 @@ def _invoke_structured_response(
     structured_output_fn = getattr(llm, "with_structured_output", None)
     if callable(structured_output_fn):
         runnable = structured_output_fn(schema)
-        return runnable.invoke(
+        return _invoke_with_optional_langfuse_callbacks(
+            runnable,
             [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_content},
-            ]
+            ],
         )
 
     fallback_agent = agent_factory(
@@ -224,6 +265,7 @@ def _invoke_structured_response(
         model=llm,
         system_prompt=system_prompt,
         middleware=[log_tool_calls],
+        callbacks=[langfuse_handler] if langfuse_handler is not None else [],
         response_format=schema,
     )
     response = fallback_agent.invoke({"messages": [{"role": "user", "content": user_content}]})
@@ -508,7 +550,9 @@ def build_nodes(
                     f"Sources:\n{sources}"
                 )
                 try:
-                    response = llm.invoke([HumanMessage(content=prompt)])
+                    response = _invoke_with_optional_langfuse_callbacks(
+                        llm, [HumanMessage(content=prompt)]
+                    )
                 except Exception as exc:  # noqa: BLE001
                     return {"answer": f"LLM synthesis failed: {exc}"}
                 content = response.content if isinstance(response.content, str) else str(response.content)

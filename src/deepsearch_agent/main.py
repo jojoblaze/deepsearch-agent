@@ -3,13 +3,18 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from langfuse import get_client
+
 from deepsearch_agent.agent.graph import build_graph
 from deepsearch_agent.benchmark import BenchmarkCollector, set_current_collector
 from deepsearch_agent.config import settings
 from deepsearch_agent.observability import get_logger, init_logging, set_run_context, trace_span
 
 
+
+
 def main() -> None:
+
     init_logging(settings.log_level, settings.log_format)
     logger = get_logger(__name__)
 
@@ -77,6 +82,15 @@ def main() -> None:
             logger.info("query_end", extra={"event": {"event_name": "query_end", "outcome": collector.outcome}})
             print(result.get("answer", "No answer generated."))
         finally:
+            if (
+                settings.langfuse_api_key
+                and settings.langfuse_secret_key
+                and settings.langfuse_base_url_key
+            ):
+                try:
+                    get_client(public_key=settings.langfuse_api_key).flush()
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("Langfuse flush failed: %s", exc)
             set_current_collector(None)
 
 
