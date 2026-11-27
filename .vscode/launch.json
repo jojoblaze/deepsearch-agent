@@ -1,0 +1,82 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug CLI (prompt for query)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "deepsearch_agent.main",
+      "args": ["${input:query}"],
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Debug CLI (no query, print usage)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "deepsearch_agent.main",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Debug CLI (generate Mermaid graph)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "deepsearch_agent.main",
+      "args": ["--mermaid-output", "graph.mmd"],
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Debug CLI (query + benchmark output)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "deepsearch_agent.main",
+      "args": [
+        "${input:query}",
+        "--benchmark-output",
+        "benchmarks/latest.json"
+      ],
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Debug current file",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Debug tests in current file",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    }
+  ],
+  "inputs": [
+    {
+      "id": "query",
+      "type": "promptString",
+      "description": "Query to search on the web",
+      "default": "What are the latest advances in retrieval-augmented generation?"
+    }
+  ]
+}
