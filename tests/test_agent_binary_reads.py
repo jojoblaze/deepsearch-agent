@@ -1,0 +1,185 @@
+from __future__ import annotations
+
+import asyncio
+from contextlib import asynccontextmanager
+from typing import Any
+
+import pymupdf
+from deepagents import create_deep_agent
+from deepagents.backends import CompositeBackend, FilesystemBackend
+from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+
+from deepsearch_agent.agent import nodes as nodes_module
+from deepsearch_agent.agent.nodes import build_nodes
+from deepsearch_agent.config import Settings
+
+
+class _StubAgent:
+    """Stub deep agent that records browsing results through the bound tool."""
+
+    def __init__(self, tools: list[Any], records: list[dict[str, Any]]) -> None:
+        self._tools = tools
+        self._records = records
+
+    def _record(self) -> dict[str, Any]:
+        tool = next(t for t in self._tools if getattr(t, "name", None) == "record_browsing_result")
+        for entry in self._records:
+            tool.invoke(entry)
+        return {"messages": []}
+
+    def invoke(self, *_: Any, **__: Any) -> dict[str, Any]:
+        return self._record()
+
+    async def ainvoke(self, *_: Any, **__: Any) -> dict[str, Any]:
+        return self._record()
+
+
+@asynccontextmanager
+async def _fake_browser_tools():
+    yield [object()]
+
+
+class _ToolCallingFakeModel(FakeMessagesListChatModel):
+    def bind_tools(self, tools: Any, **kwargs: Any) -> "_ToolCallingFakeModel":
+        return self
+
+
+def _pdf_backend(tmp_path) -> FilesystemBackend:
+    doc = pymupdf.open()
+    try:
+        doc.new_page().insert_text((72, 72), "Annual report")
+        payload = doc.tobytes()
+    finally:
+        doc.close()
+    backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
+    backend.upload_files([("/downloads/report.pdf", payload)])
+    return backend
+
+
+def test_browse_pages_binds_backend_and_guards_pdf_reads(monkeypatch, tmp_path) -> None:
+    captured: dict[str, Any] = {}
+
+    def fake_create_deep_agent(**kwargs: Any) -> _StubAgent:
+        captured.update(kwargs)
+        return _StubAgent(
+            kwargs["tools"],
+            [
+                {
+                    "query": "ferrari bilancio",
+                    "title": "Report",
+                    "url": "https://example.com",
+                    "snippet": "s",
+                    "page_content": "Annual report content",
+                }
+            ],
+        )
+
+    monkeypatch.setattr(nodes_module, "create_deep_agent", fake_create_deep_agent)
+    monkeypatch.chdir(tmp_path)
+
+    _, _, _, _, browse_pages, _ = build_nodes(
+        lambda query, max_results: [],
+        lambda _: object(),
+        Settings(OPENAI_API_KEY="test-key", OPENAI_MODEL="dummy-model"),
+        browser_tools_factory=_fake_browser_tools,
+    )
+
+    result = asyncio.run(
+        browse_pages(
+            {
+                "search_results": [
+                    {"reason": "r", "query": "ferrari bilancio", "url": "https://example.com"}
+                ]
+            }
+        )
+    )
+
+    assert isinstance(result["search_results"], list)
+    assert result["search_results"][0]["url"] == "https://example.com"
+    assert result["search_results"][0]["snippet"] == "s"
+    assert result["search_results"][0]["page_content"] == "Annual report content"
+    # Browsing results are collected by the recording tool, not by a structured response.
+    assert "response_format" not in captured
+    backend = captured["backend"]
+    assert isinstance(backend, CompositeBackend)
+    # Summarization and subagents must share the filesystem backend, otherwise
+    # conversation-history offloading fails with KeyError: 'files'.
+    assert captured["middleware"][0].backend is backend
+    assert [getattr(middleware, "name", None) for middleware in captured["middleware"]] == [
+        "FilesystemMiddleware",
+        "log_tool_calls",
+        "redirect_binary_reads",
+    ]
+    assert [getattr(middleware, "name", None) for middleware in captured["subagents"][0]["middleware"]] == [
+        "redirect_binary_reads"
+    ]
+    # A non-string prompt (e.g. a one-element tuple) is sent as a content-block
+    # array such as ["Perform OCR ..."], which OpenAI-compatible servers reject.
+    assert isinstance(captured["subagents"][0]["system_prompt"], str)
+
+
+def test_browse_pages_errors_when_agent_records_no_results(monkeypatch, tmp_path) -> None:
+    def fake_create_deep_agent(**kwargs: Any) -> _StubAgent:
+        return _StubAgent(kwargs["tools"], [])
+
+    monkeypatch.setattr(nodes_module, "create_deep_agent", fake_create_deep_agent)
+    monkeypatch.chdir(tmp_path)
+
+    _, _, _, _, browse_pages, _ = build_nodes(
+        lambda query, max_results: [],
+        lambda _: object(),
+        Settings(OPENAI_API_KEY="test-key", OPENAI_MODEL="dummy-model"),
+        browser_tools_factory=_fake_browser_tools,
+    )
+
+    result = asyncio.run(
+        browse_pages(
+            {
+                "search_results": [
+                    {"reason": "r", "query": "ferrari bilancio", "url": "https://example.com"}
+                ]
+            }
+        )
+    )
+
+    assert "did not record any results" in result["error"]
+
+
+def test_read_file_on_pdf_is_redirected(tmp_path) -> None:
+    model = _ToolCallingFakeModel(
+        responses=[
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "read_file",
+                        "args": {"file_path": "/downloads/report.pdf"},
+                        "id": "call_1",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            AIMessage(content="done"),
+        ]
+    )
+    agent = create_deep_agent(
+        model=model,
+        system_prompt="test",
+        tools=[],
+        backend=_pdf_backend(tmp_path),
+        middleware=[
+            nodes_module.make_binary_read_guard("Delegate it to the ocr-agent with the task tool.")
+        ],
+    )
+
+    result = agent.invoke({"messages": [HumanMessage(content="read the pdf")]})
+
+    tool_messages = [message for message in result["messages"] if isinstance(message, ToolMessage)]
+    assert tool_messages[0].status == "error"
+    assert "not readable as text" in tool_messages[0].content
+    assert all(
+        block["type"] != "file"
+        for message in result["messages"]
+        for block in message.content_blocks
+    )

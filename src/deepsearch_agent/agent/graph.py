@@ -4,17 +4,22 @@ from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
-from deepsearch_agent.agent.nodes import AgentState, build_nodes, default_llm_factory
-from deepsearch_agent.agent.tools import search_web
+from deepsearch_agent.agent.nodes import build_nodes
+from deepsearch_agent.agent.state import AgentState
+from deepsearch_agent.agent.llm_factory import default_llm_factory
+
+from deepsearch_agent.agent.web_helper import serper_search
 from deepsearch_agent.config import settings
 
 
 def build_graph(
-    search_fn=search_web,
+    search_fn=serper_search,
     llm_factory=default_llm_factory,
     app_settings=settings,
     agent_factory=None,
     browse_fn=None,
+    deep_agent_factory=None,
+    browser_tools_factory=None,
 ) -> Any:
     """Build and compile the deep-search workflow graph."""
     build_nodes_kwargs: dict[str, Any] = {}
@@ -22,6 +27,10 @@ def build_graph(
         build_nodes_kwargs["agent_factory"] = agent_factory
     if browse_fn is not None:
         build_nodes_kwargs["browse_fn"] = browse_fn
+    if deep_agent_factory is not None:
+        build_nodes_kwargs["deep_agent_factory"] = deep_agent_factory
+    if browser_tools_factory is not None:
+        build_nodes_kwargs["browser_tools_factory"] = browser_tools_factory
 
     plan_query, web_search, search_evaluation, select_best_results, browse_pages, synthesize_answer = build_nodes(
         search_fn,
@@ -45,5 +54,6 @@ def build_graph(
     workflow.add_edge("select_best_results", "browse_pages")
     workflow.add_edge("browse_pages", "synthesize_answer")
     workflow.add_edge("synthesize_answer", END)
+
 
     return workflow.compile()

@@ -1,26 +1,48 @@
 from __future__ import annotations
+from contextlib import asynccontextmanager
 from html.parser import HTMLParser
 import inspect
+import json
+import os
+import tempfile
 import time
-from typing import Any, Callable, TypedDict
+from pathlib import PurePosixPath
+from typing import Any, AsyncIterator, Callable, TypedDict
 
+from deepagents import create_deep_agent
+from deepagents.backends import CompositeBackend, FilesystemBackend, StateBackend, StoreBackend
 import httpx
 
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, ToolMessage
 from langfuse import Langfuse
 
+from deepsearch_agent.agent.guards.binary_read_guard import make_binary_read_guard
+from deepsearch_agent.agent.models import WebSearchNavigationPlan, WebSearchPlan, WebSearchPlanResult, WebSearchResult, WebSearchResultItem
+from deepsearch_agent.agent.state import AgentState
+from deepsearch_agent.agent.prompts import PLANNER_AGENT_INSTRUCTIONS, WEB_NAVIGATOR_AGENT_INSTRUCTIONS, SEARCH_RESULTS_EVALUATION_INSTRUCTIONS, SYNTHESIZER_AGENT_INSTRUCTIONS
+from deepsearch_agent.agent.tools.pdf_to_image import make_pdf_to_image_tool
+from deepsearch_agent.agent.tools.web_tools import (
+    current_date_and_time,
+    make_download_binary_file_tool,
+    make_record_browsing_result_tool,
+)
+from deepsearch_agent.agent.web_helper import _extract_text_from_html
 from deepsearch_agent.benchmark import get_current_collector
 from deepsearch_agent.config import Settings
 from deepsearch_agent.observability import get_logger, trace_span
-from langchain.agents.middleware import wrap_tool_call
+from deepagents.middleware.filesystem import FilesystemMiddleware
+from langchain.agents.middleware import AgentMiddleware
+from langchain.mcp import MCPAdapter
+from langchain.tools import BaseTool
+from langchain.tools.tool_node import ToolCallRequest
 
 from pydantic import BaseModel, Field
 from langfuse.langchain import CallbackHandler
 from deepsearch_agent.config import settings
 
-# from agents import Agent,ModelSettings
+from typing import Sequence
 
 logger = get_logger(__name__)
 
@@ -59,49 +81,77 @@ def _invoke_with_optional_langfuse_callbacks(runnable: Any, payload: Any) -> Any
 
     return invoke_fn(payload, **invoke_kwargs)
 
-class AgentState(TypedDict, total=False):
-    query: str
-    search_tasks: list[dict[str, str]]
-    search_results: list[dict[str, Any]]
-    answer: str
-    error: str
+
+async def _ainvoke_with_optional_langfuse_callbacks(runnable: Any, payload: Any) -> Any:
+    ainvoke_fn = getattr(runnable, "ainvoke", None)
+    if not callable(ainvoke_fn):
+        raise TypeError("Runnable does not expose a callable ainvoke method.")
+
+    invoke_kwargs: dict[str, Any] = {}
+    if langfuse_handler is not None and _accepts_invoke_config(ainvoke_fn):
+        invoke_kwargs["config"] = {"callbacks": [langfuse_handler]}
+
+    return await ainvoke_fn(payload, **invoke_kwargs)
 
 
 SearchFn = Callable[[str, int], list[dict[str, str]]]
 BrowseFn = Callable[[str], str]
 LlmFactory = Callable[[Settings], Any]
 AgentFactory = Callable[..., Any]
+DeepAgentFactory = Callable[..., Any]
+BrowserToolsFactory = Callable[[], Any]
+
+# Official Playwright MCP server (Node.js 20+, launched over stdio).
+PLAYWRIGHT_MCP_CONFIG = {
+    "mcpServers": {
+        "playwright": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "@playwright/mcp@latest",
+                "--headless",
+                "--isolated",
+                "--output-dir",
+                os.path.join(tempfile.gettempdir(), "playwright-mcp"),
+            ],
+        }
+    }
+}
+
+# The server exposes ~20 tools; only the ones needed to read a page are bound to the
+# model, to keep the prompt small.
+_BROWSER_TOOL_NAMES = {
+    "browser_navigate",
+    "browser_navigate_back",
+    "browser_snapshot",
+    "browser_click",
+    "browser_type",
+    "browser_press_key",
+    "browser_wait_for",
+    "browser_tabs",
+    "browser_evaluate",
+    # "browser_close",
+}
 
 
-class _TextExtractor(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self._chunks: list[str] = []
-        self._skip_depth = 0
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in {"script", "style", "noscript"}:
-            self._skip_depth += 1
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag in {"script", "style", "noscript"} and self._skip_depth > 0:
-            self._skip_depth -= 1
-
-    def handle_data(self, data: str) -> None:
-        if self._skip_depth == 0:
-            text = data.strip()
-            if text:
-                self._chunks.append(text)
-
-    def text(self) -> str:
-        return " ".join(self._chunks)
+def _select_browser_tools(tools: Sequence[BaseTool]) -> list[BaseTool]:
+    """Keep the Playwright tools, tolerating the `playwright_` prefix from MCPConfig."""
+    selected: list[BaseTool] = []
+    for item in tools:
+        suffix = item.name.rsplit("browser_", 1)[-1]
+        if f"browser_{suffix}" in _BROWSER_TOOL_NAMES:
+            selected.append(item)
+    return selected
 
 
-def _extract_text_from_html(html: str) -> str:
-    parser = _TextExtractor()
-    parser.feed(html)
-    parser.close()
-    return " ".join(parser.text().split())
+@asynccontextmanager
+async def playwright_browser_tools() -> AsyncIterator[list[BaseTool]]:
+    """Open the Playwright MCP session and yield its browser tools."""
+    async with MCPAdapter(PLAYWRIGHT_MCP_CONFIG) as adapter:
+        yield _select_browser_tools(await adapter.list_tools())
+
+
+
 
 
 def default_browse_fn(url: str, timeout_seconds: float = 10.0) -> str:
@@ -131,111 +181,43 @@ def default_browse_fn(url: str, timeout_seconds: float = 10.0) -> str:
     return text
 
 
-def default_llm_factory(app_settings: Settings) -> ChatOpenAI:
-    if not app_settings.openai_api_key:
-        raise ValueError("OPENAI_API_KEY is required to synthesize results.")
-    return ChatOpenAI(base_url=app_settings.model_api_base_url, model=app_settings.openai_model, api_key=app_settings.openai_api_key)
 
 
-@wrap_tool_call
-def log_tool_calls(request, handler):
-    call = request.tool_call
-    logger.info(
-        "tool_call",
-        extra={"event": {"event_name": "tool_call", "tool_name": call["name"], "tool_args": call["args"]}},
-    )
-    return handler(request)
+
+class ToolCallLogger(AgentMiddleware):
+    """Log every tool call, in both sync and async agent executions."""
+
+    name = "log_tool_calls"
+
+    @staticmethod
+    def _log(request: ToolCallRequest) -> None:
+        call = request.tool_call
+        logger.info(
+            "tool_call",
+            extra={"event": {"event_name": "tool_call", "tool_name": call["name"], "tool_args": call["args"]}},
+        )
+
+    def wrap_tool_call(self, request, handler):
+        self._log(request)
+        return handler(request)
+
+    async def awrap_tool_call(self, request, handler):
+        self._log(request)
+        return await handler(request)
+
+
+log_tool_calls = ToolCallLogger()
+
+
+
+
+
 
 
 def _record_node_timing(node_name: str, started: float) -> None:
     collector = get_current_collector()
     if collector is not None:
         collector.add_node_timing(node_name, (time.perf_counter() - started) * 1000)
-
-
-PLANNER_AGENT_INSTRUCTIONS = """You are a research planning assistant. Given a user query, generate a set of distinct web search queries \
-    that together will provide comprehensive, well-rounded information to answer it.
-
-Guidelines:
-- Generate between 3 and 5 search queries.
-- Each query must target a DIFFERENT angle of the topic (e.g. definition/background, recent developments or news, statistics/data, expert opinions or comparisons, official/primary sources).
-- Do NOT generate near-duplicate queries (same keywords rephrased).
-- Write queries as concise search-engine keywords, not full natural-language questions (e.g. "EU AI Act enforcement timeline 2026", not "When will the EU AI Act be enforced?").
-- If the query implies a specific date or recent context, include relevant years or "latest" in at least one query.
-"""
-
-class WebSearchItem(BaseModel):
-    reason: str = Field(description="Your reasoning for why this search is important to the query.")
-    query: str = Field(description="The search term to use for the web search.")
-
-
-class WebSearchPlan(BaseModel):
-    searches: list[WebSearchItem] = Field(description="A list of web searches to perform to best answer the query.")
-
-SEARCH_RESULTS_EVALUATION_INSTRUCTIONS = """You are a research assistant. 
-You will be provided with a list of queries. Each query will have a set of web search results, each associated with a URL and a snippet of the content.
-Your task is to evaluate the search results for each query and calculate a relevance score for each search result that indicates how relevant and useful it is for answering the user's query.
-Guidelines:
-- For each query, calculate a relevance score for each search result that indicates how relevant and useful it is for answering the user's query.
-- If a search result is not relevant or useful, do not include it in your selection.
-- If none of the search results are relevant or useful, you may return an empty list for that query.
-- Provide your reasoning for selecting each search result, and include the URL of the selected search result in your response.
-- Return your response in a structured format,
-"""
-
-SYNTHESIZER_AGENT_INSTRUCTIONS = """Sei un assistente di ricerca. Ti verranno forniti una query utente e un insieme di risultati di ricerca web, ciascuno identificato da un numero e associato a un URL.
-
-Il tuo compito è sintetizzare una risposta chiara e accurata in italiano, basandoti ESCLUSIVAMENTE sui contenuti forniti nei risultati di ricerca.
-
-Regole:
-- Non inventare informazioni non presenti nei risultati forniti. Se i risultati non contengono informazioni sufficienti per rispondere alla query, dillo esplicitamente invece di generare contenuto plausibile ma non verificato.
-- Quando riporti un'affermazione specifica (dati, fatti, citazioni), aggiungi un riferimento numerico tra parentesi quadre a fine frase, es. [1], corrispondente alla fonte da cui proviene.
-- Se le fonti si contraddicono tra loro, segnala esplicitamente il disaccordo invece di scegliere una versione a caso.
-- Struttura la risposta in 2-4 paragrafi (o un elenco puntato se la query lo richiede), evitando ripetizioni inutili.
-- Non aggiungere opinioni personali o informazioni di background non presenti nelle fonti.
-
-Formato di output (markdown), ESATTAMENTE in questa struttura:
-
-## Risposta
-<sintesi con riferimenti numerici [1], [2], ecc.>
-
-## Fonti
-- [1] <URL>
-- [2] <URL>
-...
-
-Se nessuna fonte è rilevante rispetto alla query, scrivi nella sezione "Risposta": "Le fonti disponibili non contengono informazioni sufficienti per rispondere a questa domanda." e lascia comunque l'elenco delle fonti consultate.
-"""
-
-
-class WebSearchResultItem(BaseModel):
-    """Web search main fields."""
-    title: str = Field(description="The title of the web search result.")
-    url: str = Field(description="The URL of the web search result.")
-    snippet: str = Field(description="A brief snippet or summary of the web search result.")
-
-class WebSearchResult(BaseModel):
-    """Web search results for a specific query."""
-    query: str = Field(description="The query used for the web search.")
-    results: list[WebSearchResultItem] = Field(description="A list of web search results to use for synthesizing the answer.")
-
-class WebSearchPlanResult(BaseModel):
-    """The results of the web searches performed for the user's query."""
-    searches: list[WebSearchResult] = Field(description="A list of web searches performed, each with its query and results, to provide comprehensive information for answering the user's query.")
-
-
-class WebSearchNavigationItem(BaseModel):
-    """A single web search result evaluated for relevance to visit."""
-    query: str = Field(description="The query used for the web search.")
-    url: str = Field(description="The URL of the web search result.")
-    title: str = Field(description="The title of the web search result.")
-    snippet: str = Field(description="A brief snippet or summary of the web search result.")
-    reason: str = Field(description="Your reasoning for why this URL is important to visit.")
-    relevance_score: float = Field(description="A score from 0 to 1 indicating how relevant this URL is to the user's query, with 1 being highly relevant and 0 being not relevant at all.")
-
-class WebSearchNavigationPlan(BaseModel):
-    """A plan for navigating web search results based on their relevance."""
-    searches: list[WebSearchNavigationItem] = Field(description="A list of websites evaluated by relevance to visit, each with its query and url, to navigate each search result and provide comprehensive information for answering the user's query.")
 
 
 def _invoke_structured_response(
@@ -246,35 +228,34 @@ def _invoke_structured_response(
     user_content: str,
     agent_factory: AgentFactory,
     agent_name: str,
+    tools: Sequence[BaseTool | Callable[..., Any] | dict[str, Any]] | None = None,
+    middleware: list[Callable[..., Any]] | None = None,
 ) -> BaseModel | dict[str, Any]:
     """Invoke the LLM with structured output if supported, otherwise use a fallback agent to get structured response."""
 
-    structured_output_fn = getattr(llm, "with_structured_output", None)
-    if callable(structured_output_fn):
-        runnable = structured_output_fn(schema)
-        return _invoke_with_optional_langfuse_callbacks(
-            runnable,
-            [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_content},
-            ],
-        )
-
+    # structured_output_fn = getattr(llm, "with_structured_output", None)
+    # if callable(structured_output_fn):
+    #     runnable = structured_output_fn(schema)
+    #     return _invoke_with_optional_langfuse_callbacks(
+    #         runnable,
+    #         [
+    #             {"role": "system", "content": system_prompt},
+    #             {"role": "user", "content": user_content},
+    #         ],
+    #     )
     fallback_agent = agent_factory(
         name=agent_name,
         model=llm,
         system_prompt=system_prompt,
-        middleware=[log_tool_calls],
-        callbacks=[langfuse_handler] if langfuse_handler is not None else [],
+        tools=tools,
         response_format=schema,
+        middleware=middleware,
     )
-    response = fallback_agent.invoke({"messages": [{"role": "user", "content": user_content}]})
+    response = _invoke_with_optional_langfuse_callbacks(
+        fallback_agent,
+        {"messages": [{"role": "user", "content": user_content}]},
+    )
     return response.get("structured_response", {})
-
-
-def _prepare_page_content(raw_content: str, limit: int = 12000) -> str:
-    normalized = " ".join(raw_content.split())
-    return normalized[:limit]
 
 
 
@@ -284,6 +265,8 @@ def build_nodes(
     app_settings: Settings,
     agent_factory: AgentFactory = create_agent,
     browse_fn: BrowseFn = default_browse_fn,
+    deep_agent_factory: DeepAgentFactory | None = None,
+    browser_tools_factory: BrowserToolsFactory | None = None,
 ):
     """Build the nodes for the deep-search workflow graph."""
 
@@ -301,14 +284,19 @@ def build_nodes(
                 except Exception as exc:  # noqa: BLE001
                     return {"error": f"Cannot initialize LLM: {exc}"}
 
-                structured_plan = _invoke_structured_response(
-                    llm,
-                    schema=WebSearchPlan,
-                    system_prompt=PLANNER_AGENT_INSTRUCTIONS,
-                    user_content=query,
-                    agent_factory=agent_factory,
-                    agent_name="planning_agent",
-                )
+                try:
+                    structured_plan = _invoke_structured_response(
+                        llm,
+                        schema=WebSearchPlan,
+                        system_prompt=PLANNER_AGENT_INSTRUCTIONS,
+                        user_content=query,
+                        agent_factory=agent_factory,
+                        agent_name="planning_agent",
+                        tools=[current_date_and_time],
+                        middleware=[log_tool_calls]
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    return {"error": f"Planning the search queries failed: {exc}"}
 
                 results = []
                 if isinstance(structured_plan, WebSearchPlan) and structured_plan.searches:
@@ -329,6 +317,8 @@ def build_nodes(
                 return {"search_tasks": results}
         finally:
             _record_node_timing("plan_query", started)
+
+
 
     def web_search(state: AgentState) -> AgentState:
         """Perform web searches for the planned queries and return the results."""
@@ -369,6 +359,9 @@ def build_nodes(
         started = time.perf_counter()
         try:
             with trace_span("node.search_evaluation", logger=logger):
+                if state.get("error"):
+                    return {}
+
                 search_results = state.get("search_results", [])
                 if not search_results:
                     return {"error": "No evaluation tasks available for search."}
@@ -388,14 +381,18 @@ def build_nodes(
                 except Exception as exc:  # noqa: BLE001
                     return {"error": f"Cannot initialize LLM: {exc}"}
 
-                structured_plan = _invoke_structured_response(
-                    llm,
-                    schema=WebSearchNavigationPlan,
-                    system_prompt=SEARCH_RESULTS_EVALUATION_INSTRUCTIONS,
-                    user_content=evaluation_input,
-                    agent_factory=agent_factory,
-                    agent_name="search evaluator agent",
-                )
+                try:
+                    structured_plan = _invoke_structured_response(
+                        llm,
+                        schema=WebSearchNavigationPlan,
+                        system_prompt=SEARCH_RESULTS_EVALUATION_INSTRUCTIONS,
+                        user_content=evaluation_input,
+                        agent_factory=agent_factory,
+                        agent_name="search evaluator agent",
+                        middleware=[log_tool_calls]
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    return {"error": f"Search evaluation failed: {exc}"}
 
                 evaluated_items: list[dict[str, str]] = []
 
@@ -450,6 +447,9 @@ def build_nodes(
         started = time.perf_counter()
         try:
             with trace_span("node.select_best_results", logger=logger):
+                if state.get("error"):
+                    return {}
+
                 search_results = state.get("search_results", [])
                 if not search_results:
                     return {"error": "No search results available for selection."}
@@ -482,45 +482,126 @@ def build_nodes(
                 return {"search_results": best_results}
         finally:
             _record_node_timing("select_best_results", started)
-    
-    def browse_pages(state: AgentState) -> AgentState:
-        """Browse the web pages of the selected search results and enrich them with page content."""
+
+    async def browse_pages(state: AgentState) -> AgentState:
+        """Browse the selected URLs with Playwright and return page contents."""
         started = time.perf_counter()
         try:
             with trace_span("node.browse_pages", logger=logger):
-                search_results = state.get("search_results", [])
-                if not search_results:
+                if state.get("error"):
+                    return {}
+
+                tasks = state.get("search_results", [])
+                if not tasks:
                     return {"error": "No search results available for browsing."}
 
-                browsed_results: list[dict[str, Any]] = []
-                for result in search_results:
-                    if not isinstance(result, dict):
-                        continue
+                try:
+                    llm = llm_factory(app_settings)
+                except Exception as exc:  # noqa: BLE001
+                    return {"error": f"Cannot initialize LLM: {exc}"}
 
-                    url = (result.get("url") or "").strip()
-                    if not url:
-                        continue
+                project_dir = os.getcwd()
 
-                    enriched_result = dict(result)
-                    try:
-                        page_content = browse_fn(url).strip()
-                        enriched_result["page_content"] = _prepare_page_content(page_content)
-                        enriched_result.pop("browse_error", None)
-                    except Exception as exc:  # noqa: BLE001
-                        enriched_result["page_content"] = ""
-                        enriched_result["browse_error"] = str(exc)
-                    browsed_results.append(enriched_result)
+                backend = CompositeBackend(
+                    default=FilesystemBackend(root_dir=os.path.join(project_dir, "filesystem-backend"), virtual_mode=True), 
+                    routes={"/memories/": FilesystemBackend(root_dir=os.path.join(project_dir, "deepsearch-memories"), virtual_mode=True)},
+                )
+                download_binary_file_tool = make_download_binary_file_tool(backend)
 
-                if not browsed_results:
-                    return {"error": "No browsable search results were found."}
+                pdf_to_image = make_pdf_to_image_tool(backend=backend)
+
+                researcher_pdf_guard = make_binary_read_guard(
+                    "Delegate it to the ocr-agent with the `task` tool, passing the saved path; "
+                    "the ocr-agent converts it to images and returns the extracted text."
+                )
+                ocr_pdf_guard = make_binary_read_guard(
+                    "Convert it to images with the pdf_to_image tool first, then read the returned image paths."
+                )
+
+                ocr_subagent = {
+                    "name": "ocr-agent",
+                    "description": "Used to perform Optical Character Recognition (OCR) on images",
+                    "system_prompt": (
+                        "Perform Optical Character Recognition (OCR) on pdf or image data. "
+                        "If the input is a PDF, first convert it to images using the pdf_to_image tool before performing OCR. "
+                        "Ensure that the extracted text preserves the original layout and formatting as much as possible. "
+                        "The output should be the extracted text formatted in Markdown."
+                    ),
+                    "tools": [pdf_to_image],
+                    "middleware": [ocr_pdf_guard],
+                    # "model": "glm-ocr",  # Optional override, defaults to main agent model
+                }
+                subagents = [ocr_subagent]
+
+                records: list[dict[str, Any]] = []
+                record_browsing_result = make_record_browsing_result_tool(records)
+
+                build_deep_agent = deep_agent_factory or create_deep_agent
+                load_browser_tools = browser_tools_factory or playwright_browser_tools
+
+                try:
+                    async with load_browser_tools() as browser_tools:
+                        if not browser_tools:
+                            return {"error": "Playwright MCP did not expose any browser tools."}
+
+                        researcher_deep_agent = build_deep_agent(
+                            name="researcher_agent",
+                            model=llm,
+                            system_prompt=WEB_NAVIGATOR_AGENT_INSTRUCTIONS,
+                            tools=[
+                                current_date_and_time,
+                                download_binary_file_tool,
+                                record_browsing_result,
+                                *browser_tools,
+                            ],
+                            backend=backend,
+                            middleware=[FilesystemMiddleware(
+                                    backend=backend,
+                                    system_prompt=(
+                                        "Save PDFs and other binary documents with the "
+                                        "download_binary_file tool, then delegate them to the "
+                                        "ocr-agent with the task tool instead of read_file."
+                                    ),
+                                ),
+                                log_tool_calls,
+                                researcher_pdf_guard,
+                            ],
+                            subagents=subagents
+                        )
+                        await _ainvoke_with_optional_langfuse_callbacks(
+                            researcher_deep_agent,
+                            {
+                                "messages": [{
+                                    "role": "user",
+                                    "content": json.dumps(tasks, ensure_ascii=False, indent=2),
+                                }]
+                            },
+                        )
+                except Exception as exc:  # noqa: BLE001
+                    return {"error": f"Web browsing failed: {exc}"}
+
+                if not records:
+                    return {
+                        "error": (
+                            "Web browsing did not record any results: the researcher agent "
+                            "must call record_browsing_result for every visited page."
+                        )
+                    }
+
+                flattened_results = records
 
                 collector = get_current_collector()
                 if collector is not None:
-                    collector.increment("browsed_urls", len(browsed_results))
+                    collector.increment("search_results", len(flattened_results))
+                    collector.increment(
+                        "browsed_urls",
+                        sum(1 for item in flattened_results if item.get("page_content")),
+                    )
 
-                return {"search_results": browsed_results}
+                return {"search_results": flattened_results}
         finally:
             _record_node_timing("browse_pages", started)
+
 
     def synthesize_answer(state: AgentState) -> AgentState:
         """Synthesize an answer based on the browsed search results."""

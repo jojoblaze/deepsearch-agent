@@ -1,16 +1,55 @@
 from __future__ import annotations
-
+from html.parser import HTMLParser
+import mimetypes
+import os
+import re
 import socket
 import time
+from pathlib import PurePosixPath
 from typing import Any
+from urllib.parse import unquote, urlparse
 
 import httpx
 
+from deepagents.backends.protocol import BackendProtocol
 from deepsearch_agent.benchmark import get_current_collector
 from deepsearch_agent.config import settings
 from deepsearch_agent.observability import get_logger, trace_span
-
+from langchain.tools import tool
 logger = get_logger(__name__)
+
+
+class _TextExtractor(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self._chunks: list[str] = []
+        self._skip_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in {"script", "style", "noscript"}:
+            self._skip_depth += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style", "noscript"} and self._skip_depth > 0:
+            self._skip_depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_depth == 0:
+            text = data.strip()
+            if text:
+                self._chunks.append(text)
+
+    def text(self) -> str:
+        return " ".join(self._chunks)
+
+
+
+
+def _extract_text_from_html(html: str) -> str:
+    parser = _TextExtractor()
+    parser.feed(html)
+    parser.close()
+    return " ".join(parser.text().split())
 
 
 def _extract_results(payload: dict[str, Any], max_results: int) -> list[dict[str, str]]:
@@ -52,8 +91,14 @@ def _extract_results(payload: dict[str, Any], max_results: int) -> list[dict[str
 #     return base_url, api_key, country, language
 
 
-def search_web(query: str, max_results: int = 5, timeout_seconds: float = 10.0) -> list[dict[str, str]]:
-    """Search the web via Serper API."""
+def serper_search(query: str, max_results: int = 5, timeout_seconds: float = 10.0) -> list[dict[str, str]]:
+    """Search the web via Serper API.
+    
+    Args:
+        query: Search terms to look for
+        max_results: Maximum number of results to return
+        timeout_seconds: Maximum time to wait for the search response
+    """
     if not query.strip():
         return []
 

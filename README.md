@@ -6,6 +6,7 @@ Portfolio deep web-search agent for AI applications, built with Python, LangChai
 
 - Python 3.12+
 - uv
+- Node.js 20+ (Playwright MCP server used for page browsing)
 
 ## Quickstart
 
@@ -18,6 +19,7 @@ cp .env.example .env
 
 Set `OPENAI_API_KEY` and `SERPER_API_KEY` in `.env` before running the CLI.
 To enable Langfuse traces, also set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` (for local Langfuse use `http://localhost:3000`).
+Model calls time out after `MODEL_TIMEOUT_SECONDS` (default 180) and retry `MODEL_MAX_RETRIES` times (default 1); raise both when using a slow local model server.
 
 ## Run
 
@@ -31,8 +33,26 @@ Run with benchmark artifact output:
 uv run deepsearch "ultime novita su langgraph" --benchmark-output benchmarks/latest.json
 ```
 
+## Web browsing (Playwright MCP)
+
+`browse_pages` visits the selected results with the official
+[Playwright MCP](https://github.com/microsoft/playwright-mcp) server (`@playwright/mcp`),
+launched over stdio with `npx`. Install a browser on first use if the server reports a
+missing executable:
+
+```bash
+npx playwright install chrome
+```
+
+The server runs headless with an isolated profile (`--isolated`), so concurrent runs do not
+share browser state. Command and arguments are defined in `PLAYWRIGHT_MCP_CONFIG` in
+[src/deepsearch_agent/agent/nodes.py](src/deepsearch_agent/agent/nodes.py).
+
+
+
 ## Export Workflow Diagram (Mermaid)
 
+	
 Workflow diagram source file: [graph.mmd](graph.mmd).
 
 ```bash

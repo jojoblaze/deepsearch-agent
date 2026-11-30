@@ -23,6 +23,10 @@ class WebSearchResultItem(BaseModel):
     title: str = Field(description="The title of the web search result.")
     url: str = Field(description="The URL of the web search result.")
     snippet: str = Field(description="A brief snippet or summary of the web search result.")
+    page_content: str = Field(
+        default="",
+        description="Relevant content extracted from the visited page with the browser.",
+    )
 
 class WebSearchResult(BaseModel):
     """Web search results for a specific query."""
@@ -37,8 +41,6 @@ class WebSearchNavigationItem(BaseModel):
     """A single web search result evaluated for relevance to visit."""
     query: str = Field(description="The query used for the web search.")
     url: str = Field(description="The URL of the web search result.")
-    title: str = Field(description="The title of the web search result.")
-    snippet: str = Field(description="A brief snippet or summary of the web search result.")
     reason: str = Field(description="Your reasoning for why this URL is important to visit.")
     relevance_score: float = Field(description="A score from 0 to 1 indicating how relevant this URL is to the user's query, with 1 being highly relevant and 0 being not relevant at all.")
 

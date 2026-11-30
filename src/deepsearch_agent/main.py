@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 from pathlib import Path
 
 from langfuse import get_client
@@ -9,9 +10,6 @@ from deepsearch_agent.agent.graph import build_graph
 from deepsearch_agent.benchmark import BenchmarkCollector, set_current_collector
 from deepsearch_agent.config import settings
 from deepsearch_agent.observability import get_logger, init_logging, set_run_context, trace_span
-
-
-
 
 def main() -> None:
 
@@ -57,16 +55,25 @@ def main() -> None:
         )
 
         try:
-            with trace_span("cli.invoke", logger=logger, query=query):
-                result = app.invoke({"query": query})
+            failure: str | None = None
+            try:
+                with trace_span("cli.invoke", logger=logger, query=query):
+                    result = asyncio.run(app.ainvoke({"query": query}))
+            except Exception as exc:  # noqa: BLE001
+                failure = f"{type(exc).__name__}: {exc}"
+                logger.error(
+                    "query_exception",
+                    extra={"event": {"event_name": "query_exception", "error": failure}},
+                )
+                result = {}
 
-            error: str | None = None
+            error: str | None = failure
             if isinstance(result, dict):
                 explicit_error = result.get("error")
-                if isinstance(explicit_error, str) and explicit_error:
+                if error is None and isinstance(explicit_error, str) and explicit_error:
                     error = explicit_error
                 answer = result.get("answer")
-                if isinstance(answer, str) and answer.startswith("Search failed:"):
+                if error is None and isinstance(answer, str) and answer.startswith("Search failed:"):
                     error = answer
 
             collector.mark_outcome("error" if error else "ok", error=error)
@@ -80,7 +87,10 @@ def main() -> None:
                 )
 
             logger.info("query_end", extra={"event": {"event_name": "query_end", "outcome": collector.outcome}})
-            print(result.get("answer", "No answer generated."))
+            if failure is not None:
+                print(f"Search failed: {failure}")
+            else:
+                print(result.get("answer", "No answer generated."))
         finally:
             if (
                 settings.langfuse_api_key
