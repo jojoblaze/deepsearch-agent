@@ -4,7 +4,7 @@ from html.parser import HTMLParser
 import inspect
 import time
 from typing import Any, Callable, TypedDict
-from deepsearch_agent.observability import get_logger, trace_span
+from observability import get_logger, trace_span
 from pydantic import BaseModel, Field
 from langfuse.langchain import CallbackHandler
 

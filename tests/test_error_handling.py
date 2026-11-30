@@ -3,10 +3,10 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from deepsearch_agent import main as cli_main
+import main as cli_main
+from config import Settings
 from deepsearch_agent.agent.graph import build_graph
-from deepsearch_agent.agent.llm_factory import default_llm_factory
-from deepsearch_agent.config import Settings
+from llm_factory import default_llm_factory
 
 _TIMEOUT_MESSAGE = "Error code: 408"
 
@@ -25,7 +25,8 @@ class _ExplodingApp:
 
 
 def _settings() -> Settings:
-    return Settings(OPENAI_API_KEY="test-key", OPENAI_MODEL="dummy-model")
+    # Ignore the developer's .env so the defaults under test stay deterministic.
+    return Settings(_env_file=None, OPENAI_API_KEY="test-key", OPENAI_MODEL="dummy-model")
 
 
 def test_plan_query_reports_model_failures_instead_of_crashing() -> None:

@@ -113,3 +113,30 @@ def trace_span(name: str, logger: logging.Logger | None = None, **fields: Any) -
         raise
     finally:
         _span_id_ctx.reset(token)
+
+
+def make_langfuse_handler(logger: logging.Logger | None = None) -> Any | None:
+    """Create a Langfuse callback handler when Langfuse is fully configured."""
+    from config import settings
+
+    if not (
+        settings.langfuse_api_key
+        and settings.langfuse_secret_key
+        and settings.langfuse_base_url_key
+    ):
+        return None
+
+    try:
+        from langfuse import Langfuse
+        from langfuse.langchain import CallbackHandler
+
+        Langfuse(
+            public_key=settings.langfuse_api_key,
+            secret_key=settings.langfuse_secret_key,
+            host=settings.langfuse_base_url_key,
+        )
+        return CallbackHandler()
+    except Exception as exc:  # noqa: BLE001
+        if logger is not None:
+            logger.warning("Langfuse initialization failed: %s", exc)
+        return None

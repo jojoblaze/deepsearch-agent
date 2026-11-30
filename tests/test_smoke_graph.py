@@ -1,8 +1,10 @@
 import asyncio
 from contextlib import asynccontextmanager
 
+from langchain_core.messages import AIMessage
+
 from deepsearch_agent.agent.graph import build_graph
-from deepsearch_agent.config import Settings
+from config import Settings
 
 
 class _DummyResponse:
@@ -26,24 +28,17 @@ class _DummyAgent:
         return self._response
 
 
-class _RecordingAgent:
-    """Stub deep agent that records browsing results through the bound tool."""
+class _MarkdownAgent:
+    """Stub deep agent that answers with Markdown, like the browsing agent."""
 
-    def __init__(self, tools: list[object], records: list[dict[str, object]]) -> None:
-        self._tools = tools
-        self._records = records
-
-    def _record(self) -> dict[str, object]:
-        tool = next(t for t in self._tools if getattr(t, "name", None) == "record_browsing_result")
-        for entry in self._records:
-            tool.invoke(entry)
-        return {"messages": []}
+    def __init__(self, markdown: str) -> None:
+        self._markdown = markdown
 
     def invoke(self, _: object) -> dict[str, object]:
-        return self._record()
+        return {"messages": [AIMessage(content=self._markdown)]}
 
     async def ainvoke(self, _: object) -> dict[str, object]:
-        return self._record()
+        return {"messages": [AIMessage(content=self._markdown)]}
 
 
 @asynccontextmanager
@@ -63,19 +58,8 @@ def _fake_agent_factory(*, name: str, **kwargs):
                 }
             }
         )
-    if name == "researcher_agent":
-        return _RecordingAgent(
-            list(kwargs.get("tools", [])),
-            [
-                {
-                    "query": "latest AI agent frameworks",
-                    "title": "Result",
-                    "url": "https://example.com",
-                    "snippet": "Snippet",
-                    "page_content": "Page content",
-                }
-            ],
-        )
+    if name == "web_navigator_agent":
+        return _MarkdownAgent("# Result\n\nPage content")
     return _DummyAgent(
         {
             "structured_response": {
@@ -179,7 +163,7 @@ def test_graph_uses_agent_for_structured_output() -> None:
 
     assert "answer" in result
     assert "stubbed-response" in result["answer"]
-    assert agent_names == ["planning_agent", "search evaluator agent", "researcher_agent"]
+    assert agent_names == ["planning_agent", "search evaluator agent", "web_navigator_agent"]
 
 
 def test_web_search_passes_supported_response_format_to_agent() -> None:
@@ -189,8 +173,8 @@ def test_web_search_passes_supported_response_format_to_agent() -> None:
     missing = object()
 
     def _validating_agent_factory(*, name: str, response_format=missing, **kwargs):
-        if name == "researcher_agent":
-            # Browsing collects results through record_browsing_result, not response_format.
+        if name == "web_navigator_agent":
+            # Browsing returns the Markdown of the final message, not a structured response.
             assert response_format is missing
         else:
             ToolStrategy(schema=response_format)

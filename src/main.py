@@ -7,9 +7,9 @@ from pathlib import Path
 from langfuse import get_client
 
 from deepsearch_agent.agent.graph import build_graph
-from deepsearch_agent.benchmark import BenchmarkCollector, set_current_collector
-from deepsearch_agent.config import settings
-from deepsearch_agent.observability import get_logger, init_logging, set_run_context, trace_span
+from benchmark import BenchmarkCollector, set_current_collector
+from config import settings
+from observability import get_logger, init_logging, set_run_context, trace_span
 
 def main() -> None:
 

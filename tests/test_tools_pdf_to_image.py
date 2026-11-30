@@ -3,7 +3,7 @@ from __future__ import annotations
 import pymupdf
 
 from deepagents.backends import FilesystemBackend
-from deepsearch_agent.agent.tools.pdf_to_image import make_pdf_to_image_tool
+from tools.pdf_to_image import make_pdf_to_image_tool
 
 
 def _pdf_bytes(pages: int) -> bytes:

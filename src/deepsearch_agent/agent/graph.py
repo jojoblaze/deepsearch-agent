@@ -6,10 +6,10 @@ from langgraph.graph import END, START, StateGraph
 
 from deepsearch_agent.agent.nodes import build_nodes
 from deepsearch_agent.agent.state import AgentState
-from deepsearch_agent.agent.llm_factory import default_llm_factory
+from llm_factory import default_llm_factory
 
 from deepsearch_agent.agent.web_helper import serper_search
-from deepsearch_agent.config import settings
+from config import settings
 
 
 def build_graph(

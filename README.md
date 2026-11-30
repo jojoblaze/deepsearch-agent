@@ -33,6 +33,52 @@ Run with benchmark artifact output:
 uv run deepsearch "ultime novita su langgraph" --benchmark-output benchmarks/latest.json
 ```
 
+## Modules and entry points
+
+Each agent lives in its own package under `src/` and has a dedicated entry point, so it can be
+run (and tested) on its own while sharing configuration, tools and observability:
+
+| Command | Package | Description |
+| --- | --- | --- |
+| `deepsearch` | `src/deepsearch_agent/` | Full search workflow (planning, search, browsing, synthesis) |
+| `deepsearch-browse` | `src/web_navigator_agent/` | Browse a single URL and return its content as Markdown |
+| `deepsearch-ocr` | `src/ocr_agent/` | OCR of local PDFs and images |
+
+`web_navigator_agent` reuses the OCR agent: `ocr_agent.make_ocr_subagent()` is registered as
+one of its subagents, so a document saved in `/downloads` can be delegated with the `task`
+tool. The reverse is not needed: `run_ocr_agent()` builds the same agent standalone.
+
+### Web navigator CLI
+
+```bash
+uv run deepsearch-browse https://example.com --query "Cosa c'è in questa pagina?"
+```
+
+The agent visits that one URL and returns the page content as Markdown, printed as is (or as
+`{"url", "markdown"}` with `--json`). `--query` is optional and appends extra instructions to
+the browsing task.
+
+### OCR CLI
+
+```bash
+uv run deepsearch-ocr filesystem-backend/downloads/2026-Annual-Report-Web.pdf \
+  --query "Mantieni la struttura delle tabelle"
+```
+
+Each file is copied into the agent filesystem under `/downloads/` and the agent returns the
+extracted text as Markdown; `--json` prints one record per document (`path`, `virtual_path`,
+`text`).
+
+Restrict a PDF to a set of pages with `--pages` (the selection is forwarded to the
+`pdf_to_image` tool, so only those pages are rendered and OCR'd):
+
+```bash
+uv run deepsearch-ocr report.pdf --pages "1-3,5"
+```
+
+The same works for the browsing agent, which can ask the `ocr-agent` subagent for a page
+range when it delegates a downloaded PDF.
+
 ## Web browsing (Playwright MCP)
 
 `browse_pages` visits the selected results with the official
@@ -46,7 +92,7 @@ npx playwright install chrome
 
 The server runs headless with an isolated profile (`--isolated`), so concurrent runs do not
 share browser state. Command and arguments are defined in `PLAYWRIGHT_MCP_CONFIG` in
-[src/deepsearch_agent/agent/nodes.py](src/deepsearch_agent/agent/nodes.py).
+[src/web_navigator_agent/web_navigator_agent.py](src/web_navigator_agent/web_navigator_agent.py).
 
 
 
@@ -109,14 +155,56 @@ Latest benchmark table:
 ## Project Layout
 
 ```text
-src/deepsearch_agent/
-	agent/
-		graph.py
-		nodes.py
-		tools.py
+src/
+	agent_runtime.py      # backend filesystem e helper condivisi dagli agenti
+	benchmark.py
 	config.py
-	main.py
+	llm_factory.py
+	observability.py
+	main.py               # CLI `deepsearch`
+	deepsearch_agent/     # grafo LangGraph principale
+		agent/
+	web_navigator_agent/  # agente di browsing (CLI `deepsearch-browse`)
+	web_navigator_main.py
+	ocr_agent/            # agente OCR (CLI `deepsearch-ocr`)
+	ocr_agent_main.py
+	tools/
+	guards/
 tests/
+```
+
+## Example: annual report analysis
+
+The same prompt template works for any company: replace `Nvidia` and the document URLs.
+
+```bash
+QUERY=$(cat <<'EOF'
+Apri l'ultimo bilancio annuale e le ultime quattro trimestali di Nvidia.
+Estrai esclusivamente da quei documenti, senza interagire con fonti terze:
+- Ricavi per segmento operativo, ultimi 3 esercizi
+- Margine lordo per segmento se disponibile
+- Scadenze del debito anno per anno, con cedola media
+- Posizione di cassa e liquidità disponibile
+- I 3 fattori di rischio che sono cambiati rispetto all'anno precedente
+- Ogni voce delle note che contenga un cambio di criterio contabile
+
+Per ogni numero indica documento, pagina e sezione.
+Se un dato non è presente nei documenti, scrivi "non disponibile".
+Non stimare, non interpolare, non usare consensus di analisti.
+EOF
+)
+
+The browsing agent visits one URL per run, so ask it once per document and save each
+Markdown output:
+
+```bash
+uv run deepsearch-browse \
+  "https://s201.q4cdn.com/141608511/files/doc_financials/2025/annual/NVIDIA-2025-Annual-Report.pdf" \
+  --query "$QUERY" > nvidia-2025.md
+
+uv run deepsearch-browse \
+  "https://s201.q4cdn.com/141608511/files/doc_financials/2026/ar/2026-Annual-Report-Web.pdf" \
+  --query "$QUERY" > nvidia-2026.md
 ```
 
 ## License

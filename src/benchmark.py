@@ -10,7 +10,11 @@ from typing import Any
 # without passing an object through every function signature.
 _current_collector: ContextVar["BenchmarkCollector | None"] = ContextVar("benchmark_collector", default=None)
 
-
+def _record_node_timing(node_name: str, started: float) -> None:
+    collector = get_current_collector()
+    if collector is not None:
+        collector.add_node_timing(node_name, (time.perf_counter() - started) * 1000)
+        
 class BenchmarkCollector:
     """Collect runtime metrics for a single CLI query execution."""
 

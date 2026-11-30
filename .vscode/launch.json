@@ -1,22 +1,22 @@
 {
   "version": "0.2.0",
   "configurations": [
-    {
-      "name": "Debug CLI (prompt for query)",
-      "type": "debugpy",
-      "request": "launch",
-      "module": "deepsearch_agent.main",
-      "args": ["${input:query}"],
-      "cwd": "${workspaceFolder}",
-      "envFile": "${workspaceFolder}/.env",
-      "console": "integratedTerminal",
-      "justMyCode": false
-    },
+      {
+        "name": "Debug CLI (prompt for query)",
+        "type": "debugpy",
+        "request": "launch",
+        "module": "main",
+        "args": ["${input:query}"],
+        "cwd": "${workspaceFolder}",
+        "envFile": "${workspaceFolder}/.env",
+        "console": "integratedTerminal",
+        "justMyCode": false
+      },
     {
       "name": "Debug CLI (no query, print usage)",
       "type": "debugpy",
       "request": "launch",
-      "module": "deepsearch_agent.main",
+      "module": "main",
       "args": [],
       "cwd": "${workspaceFolder}",
       "envFile": "${workspaceFolder}/.env",
@@ -27,7 +27,7 @@
       "name": "Debug CLI (generate Mermaid graph)",
       "type": "debugpy",
       "request": "launch",
-      "module": "deepsearch_agent.main",
+      "module": "main",
       "args": ["--mermaid-output", "graph.mmd"],
       "cwd": "${workspaceFolder}",
       "envFile": "${workspaceFolder}/.env",
@@ -38,7 +38,7 @@
       "name": "Debug CLI (query + benchmark output)",
       "type": "debugpy",
       "request": "launch",
-      "module": "deepsearch_agent.main",
+      "module": "main",
       "args": [
         "${input:query}",
         "--benchmark-output",
@@ -69,14 +69,68 @@
       "envFile": "${workspaceFolder}/.env",
       "console": "integratedTerminal",
       "justMyCode": false
+    },
+    {
+      "name": "Debug WebNavigatorCLI (prompt for query)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "web_navigator_main",
+      "args": [
+        "${input:url}",
+        "--query",
+        "${input:browse_query}"
+      ],
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Debug OCR CLI (prompt for path)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "ocr_agent_main",
+      "args": [
+        "${input:path}",
+        "--pages",
+        "${input:pages}"
+      ],
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "console": "integratedTerminal",
+      "justMyCode": false
     }
   ],
   "inputs": [
+    {
+      "id": "path",
+      "type": "promptString",
+      "description": "Path to the input file (PDF or image) for OCR",
+      "default": "path/to/file.pdf"
+    },
+    {
+      "id": "pages",
+      "type": "promptString",
+      "description": "Pages to OCR (e.g., '1-3,5')",
+      "default": ""
+    },
     {
       "id": "query",
       "type": "promptString",
       "description": "Query to search on the web",
       "default": "What are the latest advances in retrieval-augmented generation?"
+    },
+    {
+      "id": "url",
+      "type": "promptString",
+      "description": "URL to visit (http/https)",
+      "default": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/ar/2026-Annual-Report-Web.pdf"
+    },
+    {
+      "id": "browse_query",
+      "type": "promptString",
+      "description": "Query/question for the browsing task",
+      "default": "Apri l'ultimo bilancio annuale di Nvidia ed estrai ricavi per segmento operativo (ultimi 3 esercizi), margine lordo per segmento, scadenze del debito anno per anno con cedola media, posizione di cassa e liquidita disponibile, i 3 fattori di rischio cambiati rispetto all'anno precedente e ogni nota con cambio di criterio contabile; per ogni numero indica documento, pagina e sezione; se un dato manca scrivi \"non disponibile\"; non stimare ne interpolare."
     }
   ]
 }

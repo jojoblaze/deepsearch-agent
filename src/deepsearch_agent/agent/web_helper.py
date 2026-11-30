@@ -12,9 +12,9 @@ from urllib.parse import unquote, urlparse
 import httpx
 
 from deepagents.backends.protocol import BackendProtocol
-from deepsearch_agent.benchmark import get_current_collector
-from deepsearch_agent.config import settings
-from deepsearch_agent.observability import get_logger, trace_span
+from benchmark import get_current_collector
+from config import settings
+from observability import get_logger, trace_span
 from langchain.tools import tool
 logger = get_logger(__name__)
 

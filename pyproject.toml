@@ -22,7 +22,9 @@ dev = [
 ]
 
 [project.scripts]
-deepsearch = "deepsearch_agent.main:main"
+deepsearch = "main:main"
+deepsearch-browse = "web_navigator_main:main"
+deepsearch-ocr = "ocr_agent_main:main"
 
 [build-system]
 requires = ["hatchling>=1.25.0"]

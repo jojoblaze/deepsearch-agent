@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from deepsearch_agent.agent.tools.web_tools import make_record_browsing_result_tool
+from tools.web_tools import make_record_browsing_result_tool
 
 
 def test_record_browsing_result_normalizes_dedupes_and_truncates() -> None:

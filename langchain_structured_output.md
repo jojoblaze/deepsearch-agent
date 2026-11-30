@@ -1,0 +1,901 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - blockquote [aria-hidden] [ref=e3]:
+      - heading [level=2] [ref=e4]: Documentation Index
+      - paragraph [ref=e5]:
+        - text: "Fetch the complete documentation index at:"
+        - link [ref=e6] [cursor=pointer]:
+          - /url: /llms.txt
+          - text: /llms.txt
+      - paragraph [ref=e7]: Use this file to discover all available pages before exploring further.
+    - generic [ref=e8]:
+      - link "Skip to main content" [ref=e9] [cursor=pointer]:
+        - /url: "#content-area"
+      - generic [ref=e11]:
+        - banner [ref=e12]:
+          - generic [ref=e15]:
+            - paragraph [ref=e17]:
+              - text: Would you notice if your agent got worse in production?
+              - link "Tell us in our annual survey" [ref=e18] [cursor=pointer]:
+                - /url: https://form.typeform.com/to/U2EAO1Lz
+              - text: for the chance to win LangChain swag.
+            - button "Dismiss banner" [ref=e19] [cursor=pointer]
+          - generic [ref=e23]:
+            - generic [ref=e26]:
+              - generic [ref=e27]:
+                - link "Docs by LangChain home page light logo" [ref=e28] [cursor=pointer]:
+                  - /url: /
+                  - generic [ref=e29]: Docs by LangChain home page
+                  - img "light logo" [ref=e30]
+                - button "Build" [ref=e31] [cursor=pointer]
+              - button "Search..." [ref=e37] [cursor=pointer]:
+                - generic [ref=e41]: Ctrl K
+              - generic [ref=e42]:
+                - navigation "Main" [ref=e44]:
+                  - list [ref=e45]:
+                    - listitem [ref=e46]:
+                      - link "Ask AI" [ref=e47] [cursor=pointer]:
+                        - /url: https://chat.langchain.com/
+                    - listitem [ref=e50]:
+                      - link "GitHub" [ref=e51] [cursor=pointer]:
+                        - /url: https://github.com/langchain-ai
+                    - listitem [ref=e54]:
+                      - link "Try LangSmith" [ref=e55] [cursor=pointer]:
+                        - /url: https://smith.langchain.com/
+                - button "Change theme preference" [ref=e61] [cursor=pointer]
+            - generic [ref=e66]:
+              - link "Overview" [ref=e67] [cursor=pointer]:
+                - /url: /build-overview
+              - link "Managed Deep Agents" [ref=e69] [cursor=pointer]:
+                - /url: /langsmith/javascript/managed-deep-agents-overview
+              - link "Deep Agents" [ref=e71] [cursor=pointer]:
+                - /url: /oss/javascript/deepagents/overview
+              - link "LangChain" [ref=e73] [cursor=pointer]:
+                - /url: /oss/javascript/langchain/overview
+              - link "LangGraph" [ref=e75] [cursor=pointer]:
+                - /url: /oss/javascript/langgraph/overview
+              - link "OpenWiki" [ref=e77] [cursor=pointer]:
+                - /url: /oss/openwiki/overview
+              - link "Integrations" [ref=e79] [cursor=pointer]:
+                - /url: /oss/javascript/integrations/providers/overview
+              - link "Learn" [ref=e81] [cursor=pointer]:
+                - /url: /oss/javascript/learn
+              - link "Reference" [ref=e83] [cursor=pointer]:
+                - /url: /oss/javascript/reference/overview
+              - link "Contribute" [ref=e85] [cursor=pointer]:
+                - /url: /oss/javascript/contributing/overview
+        - generic [ref=e87]:
+          - navigation "Pages" [ref=e88]:
+            - generic [ref=e90]:
+              - button [ref=e92] [cursor=pointer]:
+                - paragraph [ref=e96]: TypeScript
+              - list [ref=e99]:
+                - listitem [ref=e100]:
+                  - link "Overview" [ref=e101] [cursor=pointer]:
+                    - /url: /oss/javascript/langchain/overview
+              - generic [ref=e107]:
+                - heading "Get started" [level=3] [ref=e109]
+                - list [ref=e110]:
+                  - listitem [ref=e111]:
+                    - link "Install" [ref=e112] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/install
+                  - listitem [ref=e116]:
+                    - link "Quickstart" [ref=e117] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/quickstart
+                  - listitem [ref=e121]:
+                    - link "Changelog" [ref=e122] [cursor=pointer]:
+                      - /url: https://docs.langchain.com/oss/javascript/releases/changelog
+                  - listitem [ref=e129]:
+                    - link "Philosophy" [ref=e130] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/philosophy
+              - generic [ref=e136]:
+                - heading "Core components" [level=3] [ref=e138]
+                - list [ref=e139]:
+                  - listitem [ref=e140]:
+                    - link "Agents" [ref=e141] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/agents
+                  - listitem [ref=e145]:
+                    - link "Models" [ref=e146] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/models
+                  - listitem [ref=e150]:
+                    - link "Messages" [ref=e151] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/messages
+                  - listitem [ref=e155]:
+                    - link "Tools" [ref=e156] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/tools
+                  - listitem [ref=e160]:
+                    - link "Short-term memory" [ref=e161] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/short-term-memory
+                  - listitem [ref=e165]:
+                    - link "Streaming" [ref=e166] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/streaming
+                  - listitem [ref=e170]:
+                    - link "Event streaming" [ref=e171] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/event-streaming
+                  - listitem [ref=e175]:
+                    - link "Structured output" [ref=e176] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/structured-output
+              - generic [ref=e182]:
+                - heading "Middleware" [level=3] [ref=e184]
+                - list [ref=e185]:
+                  - listitem [ref=e186]:
+                    - link "Overview" [ref=e187] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/middleware/overview
+                  - listitem [ref=e191]:
+                    - link "Prebuilt middleware" [ref=e192] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/middleware/built-in
+                  - listitem [ref=e196]:
+                    - link "Custom middleware" [ref=e197] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/middleware/custom
+              - generic [ref=e203]:
+                - heading "Frontend" [level=3] [ref=e205]
+                - list [ref=e206]:
+                  - listitem [ref=e207]:
+                    - link "Overview" [ref=e208] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/frontend/overview
+                  - listitem [ref=e212]:
+                    - button "Patterns" [ref=e213] [cursor=pointer]
+                  - listitem [ref=e219]:
+                    - button "Integrations" [ref=e220] [cursor=pointer]
+              - generic [ref=e228]:
+                - heading "Advanced usage" [level=3] [ref=e230]
+                - list [ref=e231]:
+                  - listitem [ref=e232]:
+                    - link "Guardrails" [ref=e233] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/guardrails
+                  - listitem [ref=e237]:
+                    - link "Runtime" [ref=e238] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/runtime
+                  - listitem [ref=e242]:
+                    - link "Context engineering" [ref=e243] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/context-engineering
+                  - listitem [ref=e247]:
+                    - button "MCP" [ref=e248] [cursor=pointer]
+                  - listitem [ref=e254]:
+                    - link "Human-in-the-loop" [ref=e255] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/human-in-the-loop
+                  - listitem [ref=e259]:
+                    - button "Multi-agent" [ref=e260] [cursor=pointer]
+                  - listitem [ref=e266]:
+                    - link "Retrieval" [ref=e267] [cursor=pointer]:
+                      - /url: /oss/javascript/deepagents/retrieval
+                  - listitem [ref=e271]:
+                    - link "Long-term memory" [ref=e272] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/long-term-memory
+              - generic [ref=e278]:
+                - heading "Agent development" [level=3] [ref=e280]
+                - list [ref=e281]:
+                  - listitem [ref=e282]:
+                    - link "LangSmith Studio" [ref=e283] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/studio
+                  - listitem [ref=e287]:
+                    - button "Test" [ref=e288] [cursor=pointer]
+                  - listitem [ref=e294]:
+                    - link "Agent Chat UI" [ref=e295] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/ui
+              - generic [ref=e301]:
+                - heading "Production" [level=3] [ref=e303]
+                - list [ref=e304]:
+                  - listitem [ref=e305]:
+                    - link "Deployment" [ref=e306] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/deploy
+                  - listitem [ref=e310]:
+                    - link "Observability" [ref=e311] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/observability
+          - generic [ref=e315]:
+            - main [ref=e316]:
+              - navigation "On this page" [ref=e320]:
+                - heading [level=2] [ref=e321]:
+                  - button "On this page" [ref=e322] [cursor=pointer]
+                - list [ref=e326]:
+                  - listitem [ref=e327]:
+                    - link "Response format" [ref=e328] [cursor=pointer]:
+                      - /url: "#response-format"
+                  - listitem [ref=e329]:
+                    - link "Provider strategy" [ref=e330] [cursor=pointer]:
+                      - /url: "#provider-strategy"
+                  - listitem [ref=e331]:
+                    - link "Tool calling strategy" [ref=e332] [cursor=pointer]:
+                      - /url: "#tool-calling-strategy"
+                    - list [ref=e333]:
+                      - listitem [ref=e334]:
+                        - link "Custom tool message content" [ref=e335] [cursor=pointer]:
+                          - /url: "#custom-tool-message-content"
+                      - listitem [ref=e336]:
+                        - link "Error handling" [ref=e337] [cursor=pointer]:
+                          - /url: "#error-handling"
+                      - listitem [ref=e338]:
+                        - link "Multiple structured outputs error" [ref=e339] [cursor=pointer]:
+                          - /url: "#multiple-structured-outputs-error"
+                      - listitem [ref=e340]:
+                        - link "Schema validation error" [ref=e341] [cursor=pointer]:
+                          - /url: "#schema-validation-error"
+                      - listitem [ref=e342]:
+                        - link "Error handling strategies" [ref=e343] [cursor=pointer]:
+                          - /url: "#error-handling-strategies"
+                      - listitem [ref=e344]:
+                        - link "Model refusal" [ref=e345] [cursor=pointer]:
+                          - /url: "#model-refusal"
+                  - listitem [ref=e346]:
+                    - link "Handle parsing errors in chains" [ref=e347] [cursor=pointer]:
+                      - /url: "#handle-parsing-errors-in-chains"
+              - generic [ref=e348]:
+                - generic [ref=e349]:
+                  - generic [ref=e350]:
+                    - navigation "Breadcrumb" [ref=e351]:
+                      - list [ref=e352]:
+                        - listitem [ref=e353]: Core components
+                    - heading "Structured output" [level=1] [ref=e355]
+                  - generic [ref=e356]:
+                    - button "Copy page" [ref=e357] [cursor=pointer]
+                    - button "More actions" [ref=e363] [cursor=pointer]
+                - generic [ref=e366]:
+                  - generic [ref=e367]: Structured output allows agents to return data in a specific, predictable format. Instead of parsing natural language responses, you get typed structured data.
+                  - note "Tip" [ref=e368]:
+                    - generic [ref=e373]:
+                      - text: This page covers structured output with agents using
+                      - code [ref=e374]: createAgent
+                      - text: . To use structured output directly on a model (outside of agents), see
+                      - link "Models - Structured output" [ref=e375] [cursor=pointer]:
+                        - /url: /oss/javascript/langchain/models#structured-output
+                      - text: .
+                  - generic [ref=e376]:
+                    - text: LangChain’s prebuilt ReAct agent
+                    - code [ref=e377]: createAgent
+                    - text: handles structured output automatically. The user sets their desired structured output schema, and when the model generates the structured data, it’s captured, validated, and returned in the
+                    - code [ref=e378]: structuredResponse
+                    - text: key of the agent’s state.
+                  - generic [ref=e379]:
+                    - generic [ref=e381]:
+                      - button "Copy the contents from the code block" [ref=e382] [cursor=pointer]
+                      - status [ref=e385]
+                    - code [ref=e389]:
+                      - generic [ref=e390]: type ResponseFormat = (
+                      - generic [ref=e391]: "| ZodSchema<StructuredResponseT> // a Zod schema"
+                      - generic [ref=e392]: "| StandardSchema<StructuredResponseT> // any Standard Schema library"
+                      - generic [ref=e393]: "| Record<string, unknown> // a JSON Schema"
+                      - generic [ref=e394]: )
+                      - generic [ref=e395]: "const agent = createAgent({"
+                      - generic [ref=e396]: // ...
+                      - generic [ref=e397]: "responseFormat: ResponseFormat | ResponseFormat[]"
+                      - generic [ref=e398]: "})"
+                  - heading "Response format" [level=2] [ref=e399]:
+                    - 'link "Navigate to header: Response format" [ref=e400] [cursor=pointer]':
+                      - /url: "#response-format"
+                  - generic [ref=e402]:
+                    - text: Controls how the agent returns structured data. You can provide a Zod schema, any
+                    - link "Standard Schema" [ref=e403] [cursor=pointer]:
+                      - /url: https://standardschema.dev/
+                    - text: "-compatible schema, or a JSON Schema object. By default, the agent uses a tool calling strategy, in which the output is created by an additional tool call. Certain models support native structured output, in which case the agent will use that strategy instead."
+                  - generic [ref=e404]:
+                    - text: You can control the behavior by wrapping
+                    - code [ref=e405]: ResponseFormat
+                    - text: in a
+                    - code [ref=e406]: toolStrategy
+                    - text: or
+                    - code [ref=e407]: providerStrategy
+                    - text: "function call:"
+                  - generic [ref=e408]:
+                    - generic [ref=e410]:
+                      - button "Copy the contents from the code block" [ref=e411] [cursor=pointer]
+                      - status [ref=e414]
+                    - code [ref=e418]:
+                      - generic [ref=e419]: "import { toolStrategy, providerStrategy } from \"langchain\";"
+                      - generic [ref=e420]: "const agent = createAgent({"
+                      - generic [ref=e421]: // use a provider strategy if supported by the model
+                      - generic [ref=e422]: "responseFormat: providerStrategy(z.object({ ... }))"
+                      - generic [ref=e423]: // or enforce a tool strategy
+                      - generic [ref=e424]: "responseFormat: toolStrategy(z.object({ ... }))"
+                      - generic [ref=e425]: "})"
+                  - generic [ref=e426]:
+                    - text: The structured response is returned in the
+                    - code [ref=e427]: structuredResponse
+                    - text: key of the agent’s final state.
+                  - note "Tip" [ref=e428]:
+                    - generic [ref=e432]:
+                      - generic [ref=e433]:
+                        - text: Support for native structured output features is read dynamically from the model’s
+                        - link "profile data" [ref=e434] [cursor=pointer]:
+                          - /url: /oss/javascript/langchain/models#model-profiles
+                        - text: if using
+                        - code [ref=e435]: langchain>=1.1
+                        - text: ". If data are not available, use another condition or specify manually:"
+                      - generic [ref=e436]:
+                        - generic [ref=e438]:
+                          - button "Copy the contents from the code block" [ref=e439] [cursor=pointer]
+                          - status [ref=e442]
+                        - code [ref=e446]:
+                          - generic [ref=e447]: "const customProfile: ModelProfile = {"
+                          - generic [ref=e448]: "structuredOutput: true,"
+                          - generic [ref=e449]: // ...
+                          - generic [ref=e450]: "}"
+                          - generic [ref=e451]: "const model = await initChatModel(\"...\", { profile: customProfile });"
+                      - generic [ref=e452]: If tools are specified, the model must support simultaneous use of tools and structured output.
+                  - heading "Provider strategy" [level=2] [ref=e453]:
+                    - 'link "Navigate to header: Provider strategy" [ref=e454] [cursor=pointer]':
+                      - /url: "#provider-strategy"
+                  - generic [ref=e456]: Some model providers support structured output natively through their APIs (e.g. OpenAI, xAI (Grok), Gemini, Anthropic (Claude)). This is the most reliable method when available.
+                  - generic [ref=e457]:
+                    - text: To use this strategy, configure a
+                    - code [ref=e458]: ProviderStrategy
+                    - text: ":"
+                  - generic [ref=e459]:
+                    - generic [ref=e461]:
+                      - button "Copy the contents from the code block" [ref=e462] [cursor=pointer]
+                      - status [ref=e465]
+                    - code [ref=e469]:
+                      - generic [ref=e470]: function providerStrategy<StructuredResponseT>(
+                      - generic [ref=e471]: "schema: ZodSchema<StructuredResponseT> | SerializableSchema | JsonSchemaFormat"
+                      - generic [ref=e472]: "): ProviderStrategy<StructuredResponseT>"
+                  - generic [ref=e473]:
+                    - generic [ref=e474]:
+                      - 'link "Navigate to header: schema" [ref=e475] [cursor=pointer]':
+                        - /url: "#param-schema"
+                      - status [ref=e476]
+                      - generic [ref=e478]:
+                        - button "schema" [ref=e479] [cursor=pointer]
+                        - generic [ref=e480]: required
+                    - generic [ref=e481]:
+                      - generic [ref=e482]: "The schema defining the structured output format. Supports:"
+                      - list [ref=e483]:
+                        - listitem [ref=e484]:
+                          - strong [ref=e485]: Zod Schema
+                          - text: ": A zod schema"
+                        - listitem [ref=e486]:
+                          - strong [ref=e487]: Standard Schema
+                          - text: ": Any schema implementing the"
+                          - link "Standard Schema" [ref=e488] [cursor=pointer]:
+                            - /url: https://standardschema.dev/
+                          - text: spec
+                        - listitem [ref=e489]:
+                          - strong [ref=e490]: JSON Schema
+                          - text: ": A JSON schema object"
+                  - generic [ref=e491]:
+                    - text: LangChain automatically uses
+                    - code [ref=e492]: ProviderStrategy
+                    - text: when you pass a schema type directly to
+                    - code [ref=e493]: createAgent.responseFormat
+                    - text: "and the model supports native structured output:"
+                  - generic [ref=e494]:
+                    - generic [ref=e495]:
+                      - tablist "Code examples" [ref=e497]:
+                        - tab "Zod Schema" [selected] [ref=e498] [cursor=pointer]
+                        - tab "Standard Schema" [ref=e501] [cursor=pointer]
+                        - tab "JSON Schema" [ref=e503] [cursor=pointer]
+                      - generic [ref=e506]:
+                        - button "Copy the contents from the code block" [ref=e507] [cursor=pointer]
+                        - status [ref=e510]
+                    - tabpanel "Zod Schema" [ref=e512]:
+                      - code [ref=e516]:
+                        - generic [ref=e517]: import * as z from "zod";
+                        - generic [ref=e518]: "import { createAgent, providerStrategy } from \"langchain\";"
+                        - generic [ref=e519]: "const ContactInfo = z.object({"
+                        - generic [ref=e520]: "name: z.string().describe(\"The name of the person\"),"
+                        - generic [ref=e521]: "email: z.string().describe(\"The email address of the person\"),"
+                        - generic [ref=e522]: "phone: z.string().describe(\"The phone number of the person\"),"
+                        - generic [ref=e523]: "});"
+                        - generic [ref=e524]: "const agent = createAgent({"
+                        - generic [ref=e525]: "model: \"gpt-6.1-sol\","
+                        - generic [ref=e526]: "tools: [],"
+                        - generic [ref=e527]: "responseFormat: providerStrategy(ContactInfo)"
+                        - generic [ref=e528]: "});"
+                        - generic [ref=e529]: "const result = await agent.invoke({"
+                        - generic [ref=e530]: "messages: [{\"role\": \"user\", \"content\": \"Extract contact info from: John Doe, john@example.com, (555) 123-4567\"}]"
+                        - generic [ref=e531]: "});"
+                        - generic [ref=e532]: console.log(result.structuredResponse);
+                        - generic [ref=e533]: "// { name: \"John Doe\", email: \"john@example.com\", phone: \"(555) 123-4567\" }"
+                  - generic [ref=e534]: Provider-native structured output provides high reliability and strict validation because the model provider enforces the schema. Use it when available.
+                  - note "Note" [ref=e535]:
+                    - generic [ref=e539]:
+                      - generic [ref=e540]:
+                        - text: If the provider natively supports structured output for your model choice, it is functionally equivalent to write
+                        - code [ref=e541]: "responseFormat: contactInfoSchema"
+                        - text: instead of
+                        - code [ref=e542]: "responseFormat: providerStrategy(contactInfoSchema)"
+                        - text: .
+                      - generic [ref=e543]: In either case, if structured output is not supported, the agent will fall back to a tool calling strategy.
+                  - heading "Tool calling strategy" [level=2] [ref=e544]:
+                    - 'link "Navigate to header: Tool calling strategy" [ref=e545] [cursor=pointer]':
+                      - /url: "#tool-calling-strategy"
+                  - generic [ref=e547]: For models that don’t support native structured output, LangChain uses tool calling to achieve the same result. This works with all models that support tool calling (most modern models).
+                  - generic [ref=e548]:
+                    - text: To use this strategy, configure a
+                    - code [ref=e549]: ToolStrategy
+                    - text: ":"
+                  - generic [ref=e550]:
+                    - generic [ref=e552]:
+                      - button "Copy the contents from the code block" [ref=e553] [cursor=pointer]
+                      - status [ref=e556]
+                    - code [ref=e560]:
+                      - generic [ref=e561]: function toolStrategy<StructuredResponseT>(
+                      - generic [ref=e562]: "responseFormat:"
+                      - generic [ref=e563]: "| JsonSchemaFormat"
+                      - generic [ref=e564]: "| ZodSchema<StructuredResponseT>"
+                      - generic [ref=e565]: "| SerializableSchema"
+                      - generic [ref=e566]: "| (ZodSchema<StructuredResponseT> | SerializableSchema | JsonSchemaFormat)[]"
+                      - generic [ref=e567]: "options?: ToolStrategyOptions"
+                      - generic [ref=e568]: "): ToolStrategy<StructuredResponseT>"
+                  - generic [ref=e569]:
+                    - generic [ref=e570]:
+                      - 'link "Navigate to header: schema" [ref=e571] [cursor=pointer]':
+                        - /url: "#param-schema-1"
+                      - status [ref=e572]
+                      - generic [ref=e574]:
+                        - button "schema" [ref=e575] [cursor=pointer]
+                        - generic [ref=e576]: required
+                    - generic [ref=e577]:
+                      - generic [ref=e578]: "The schema defining the structured output format. Supports:"
+                      - list [ref=e579]:
+                        - listitem [ref=e580]:
+                          - strong [ref=e581]: Zod Schema
+                          - text: ": A zod schema"
+                        - listitem [ref=e582]:
+                          - strong [ref=e583]: Standard Schema
+                          - text: ": Any schema implementing the"
+                          - link "Standard Schema" [ref=e584] [cursor=pointer]:
+                            - /url: https://standardschema.dev/
+                          - text: spec
+                        - listitem [ref=e585]:
+                          - strong [ref=e586]: JSON Schema
+                          - text: ": A JSON schema object"
+                  - generic [ref=e587]:
+                    - generic [ref=e588]:
+                      - 'link "Navigate to header: options.toolMessageContent" [ref=e589] [cursor=pointer]':
+                        - /url: "#param-options-tool-message-content"
+                      - status [ref=e590]
+                      - button "options.toolMessageContent" [ref=e593] [cursor=pointer]
+                    - generic [ref=e594]: Custom content for the tool message returned when structured output is generated. If not provided, defaults to a message showing the structured response data.
+                  - generic [ref=e596]:
+                    - generic [ref=e597]:
+                      - 'link "Navigate to header: options.handleError" [ref=e598] [cursor=pointer]':
+                        - /url: "#param-options-handle-error"
+                      - status [ref=e599]
+                      - button "options.handleError" [ref=e602] [cursor=pointer]
+                    - generic [ref=e603]:
+                      - generic [ref=e604]:
+                        - text: Options parameter containing an optional
+                        - code [ref=e605]: handleError
+                        - text: parameter for customizing the error handling strategy.
+                      - list [ref=e606]:
+                        - listitem [ref=e607]:
+                          - strong [ref=e608]:
+                            - code [ref=e609]: "true"
+                          - text: ": Catch all errors with default error template (default)"
+                        - listitem [ref=e610]:
+                          - strong [ref=e611]:
+                            - code [ref=e612]: "False"
+                          - text: ": No retry, let exceptions propagate"
+                        - listitem [ref=e613]:
+                          - strong [ref=e614]:
+                            - code [ref=e615]: "(error: ToolStrategyError) => string | Promise<string>"
+                          - text: ": retry with the provided message or throw the error"
+                  - generic [ref=e616]:
+                    - generic [ref=e617]:
+                      - tablist "Code examples" [ref=e619]:
+                        - tab "Zod Schema" [selected] [ref=e620] [cursor=pointer]
+                        - tab "Standard Schema" [ref=e623] [cursor=pointer]
+                        - tab "JSON Schema" [ref=e625] [cursor=pointer]
+                        - tab "Union Types" [ref=e627] [cursor=pointer]
+                      - generic [ref=e630]:
+                        - button "Copy the contents from the code block" [ref=e631] [cursor=pointer]
+                        - status [ref=e634]
+                    - tabpanel "Zod Schema" [ref=e636]:
+                      - code [ref=e640]:
+                        - generic [ref=e641]: import * as z from "zod";
+                        - generic [ref=e642]: "import { createAgent, toolStrategy } from \"langchain\";"
+                        - generic [ref=e643]: "const ProductReview = z.object({"
+                        - generic [ref=e644]: "rating: z.number().min(1).max(5).optional(),"
+                        - generic [ref=e645]: "sentiment: z.enum([\"positive\", \"negative\"]),"
+                        - generic [ref=e646]: "keyPoints: z.array(z.string()).describe(\"The key points of the review. Lowercase, 1-3 words each.\"),"
+                        - generic [ref=e647]: "});"
+                        - generic [ref=e648]: "const agent = createAgent({"
+                        - generic [ref=e649]: "model: \"gpt-6.1-sol\","
+                        - generic [ref=e650]: "tools: [],"
+                        - generic [ref=e651]: "responseFormat: toolStrategy(ProductReview)"
+                        - generic [ref=e652]: "})"
+                        - generic [ref=e653]: "const result = await agent.invoke({"
+                        - generic [ref=e654]: "\"messages\": [{\"role\": \"user\", \"content\": \"Analyze this review: 'Great product: 5 out of 5 stars. Fast shipping, but expensive'\"}]"
+                        - generic [ref=e655]: "})"
+                        - generic [ref=e656]: console.log(result.structuredResponse);
+                        - generic [ref=e657]: "// { \"rating\": 5, \"sentiment\": \"positive\", \"keyPoints\": [\"fast shipping\", \"expensive\"] }"
+                  - heading "Custom tool message content" [level=3] [ref=e658]:
+                    - 'link "Navigate to header: Custom tool message content" [ref=e659] [cursor=pointer]':
+                      - /url: "#custom-tool-message-content"
+                  - generic [ref=e661]:
+                    - text: The
+                    - code [ref=e662]: toolMessageContent
+                    - text: "parameter allows you to customize the message that appears in the conversation history when structured output is generated:"
+                  - generic [ref=e663]:
+                    - generic [ref=e665]:
+                      - button "Copy the contents from the code block" [ref=e666] [cursor=pointer]
+                      - status [ref=e669]
+                    - code [ref=e673]:
+                      - generic [ref=e674]: import * as z from "zod";
+                      - generic [ref=e675]: "import { createAgent, toolStrategy } from \"langchain\";"
+                      - generic [ref=e676]: "const MeetingAction = z.object({"
+                      - generic [ref=e677]: "task: z.string().describe(\"The specific task to be completed\"),"
+                      - generic [ref=e678]: "assignee: z.string().describe(\"Person responsible for the task\"),"
+                      - generic [ref=e679]: "priority: z.enum([\"low\", \"medium\", \"high\"]).describe(\"Priority level\"),"
+                      - generic [ref=e680]: "});"
+                      - generic [ref=e681]: "const agent = createAgent({"
+                      - generic [ref=e682]: "model: \"gpt-6.1-sol\","
+                      - generic [ref=e683]: "tools: [],"
+                      - generic [ref=e684]: "responseFormat: toolStrategy(MeetingAction, {"
+                      - generic [ref=e685]: "toolMessageContent: \"Action item captured and added to meeting notes!\""
+                      - generic [ref=e686]: "})"
+                      - generic [ref=e687]: "});"
+                      - generic [ref=e688]: "const result = await agent.invoke({"
+                      - generic [ref=e689]: "messages: [{\"role\": \"user\", \"content\": \"From our meeting: Sarah needs to update the project timeline as soon as possible\"}]"
+                      - generic [ref=e690]: "});"
+                      - generic [ref=e691]: console.log(result);
+                      - generic [ref=e692]: /**
+                      - generic [ref=e693]: "* {"
+                      - generic [ref=e694]: "* messages: ["
+                      - generic [ref=e695]: "* { role: \"user\", content: \"From our meeting: Sarah needs to update the project timeline as soon as possible\" },"
+                      - generic [ref=e696]: "* { role: \"assistant\", content: \"Action item captured and added to meeting notes!\", tool_calls: [ { name: \"MeetingAction\", args: { task: \"update the project timeline\", assignee: \"Sarah\", priority: \"high\" }, id: \"call_456\" } ] },"
+                      - generic [ref=e697]: "* { role: \"tool\", content: \"Action item captured and added to meeting notes!\", tool_call_id: \"call_456\", name: \"MeetingAction\" }"
+                      - generic [ref=e698]: "* ],"
+                      - generic [ref=e699]: "* structuredResponse: { task: \"update the project timeline\", assignee: \"Sarah\", priority: \"high\" }"
+                      - generic [ref=e700]: "* }"
+                      - generic [ref=e701]: "*/"
+                  - generic [ref=e702]:
+                    - text: Without
+                    - code [ref=e703]: toolMessageContent
+                    - text: ", we’d see:"
+                  - generic [ref=e704]:
+                    - generic [ref=e706]:
+                      - button "Copy the contents from the code block" [ref=e707] [cursor=pointer]
+                      - status [ref=e710]
+                    - code [ref=e714]:
+                      - generic [ref=e715]: "# console.log(result);"
+                      - generic [ref=e716]: /**
+                      - generic [ref=e717]: "* {"
+                      - generic [ref=e718]: "* messages: ["
+                      - generic [ref=e719]: "* ..."
+                      - generic [ref=e720]: "* { role: \"tool\", content: \"Returning structured response: {'task': 'update the project timeline', 'assignee': 'Sarah', 'priority': 'high'}\", tool_call_id: \"call_456\", name: \"MeetingAction\" }"
+                      - generic [ref=e721]: "* ],"
+                      - generic [ref=e722]: "* structuredResponse: { task: \"update the project timeline\", assignee: \"Sarah\", priority: \"high\" }"
+                      - generic [ref=e723]: "* }"
+                      - generic [ref=e724]: "*/"
+                  - heading "Error handling" [level=3] [ref=e725]:
+                    - 'link "Navigate to header: Error handling" [ref=e726] [cursor=pointer]':
+                      - /url: "#error-handling"
+                  - generic [ref=e728]: Models can make mistakes when generating structured output via tool calling. LangChain provides intelligent retry mechanisms to handle these errors automatically.
+                  - heading "Multiple structured outputs error" [level=4] [ref=e729]:
+                    - 'link "Navigate to header: Multiple structured outputs error" [ref=e730] [cursor=pointer]':
+                      - /url: "#multiple-structured-outputs-error"
+                  - generic [ref=e732]:
+                    - text: When a model incorrectly calls multiple structured output tools, the agent provides error feedback in a
+                    - link [ref=e733] [cursor=pointer]:
+                      - /url: https://reference.langchain.com/javascript/langchain-core/messages/ToolMessage
+                      - code [ref=e734]: ToolMessage
+                    - text: "and prompts the model to retry:"
+                  - generic [ref=e735]:
+                    - generic [ref=e737]:
+                      - button "Copy the contents from the code block" [ref=e738] [cursor=pointer]
+                      - status [ref=e741]
+                    - code [ref=e745]:
+                      - generic [ref=e746]: import * as z from "zod";
+                      - generic [ref=e747]: "import { createAgent, toolStrategy } from \"langchain\";"
+                      - generic [ref=e748]: "const ContactInfo = z.object({"
+                      - generic [ref=e749]: "name: z.string().describe(\"Person's name\"),"
+                      - generic [ref=e750]: "email: z.string().describe(\"Email address\"),"
+                      - generic [ref=e751]: "});"
+                      - generic [ref=e752]: "const EventDetails = z.object({"
+                      - generic [ref=e753]: "event_name: z.string().describe(\"Name of the event\"),"
+                      - generic [ref=e754]: "date: z.string().describe(\"Event date\"),"
+                      - generic [ref=e755]: "});"
+                      - generic [ref=e756]: "const agent = createAgent({"
+                      - generic [ref=e757]: "model: \"gpt-6.1-sol\","
+                      - generic [ref=e758]: "tools: [],"
+                      - generic [ref=e759]: "responseFormat: toolStrategy([ContactInfo, EventDetails]),"
+                      - generic [ref=e760]: "});"
+                      - generic [ref=e761]: "const result = await agent.invoke({"
+                      - generic [ref=e762]: "messages: ["
+                      - generic [ref=e763]: "{"
+                      - generic [ref=e764]: "role: \"user\","
+                      - generic [ref=e765]: "content:"
+                      - generic [ref=e766]: "\"Extract info: John Doe (john@email.com) is organizing Tech Conference on March 15th\","
+                      - generic [ref=e767]: "},"
+                      - generic [ref=e768]: "],"
+                      - generic [ref=e769]: "});"
+                      - generic [ref=e770]: console.log(result);
+                      - generic [ref=e771]: /**
+                      - generic [ref=e772]: "* {"
+                      - generic [ref=e773]: "* messages: ["
+                      - generic [ref=e774]: "* { role: \"user\", content: \"Extract info: John Doe (john@email.com) is organizing Tech Conference on March 15th\" },"
+                      - generic [ref=e775]: "* { role: \"assistant\", content: \"\", tool_calls: [ { name: \"ContactInfo\", args: { name: \"John Doe\", email: \"john@email.com\" }, id: \"call_1\" }, { name: \"EventDetails\", args: { event_name: \"Tech Conference\", date: \"March 15th\" }, id: \"call_2\" } ] },"
+                      - generic [ref=e776]: "* { role: \"tool\", content: \"Error: Model incorrectly returned multiple structured responses (ContactInfo, EventDetails) when only one is expected.\\n Please fix your mistakes.\", tool_call_id: \"call_1\", name: \"ContactInfo\" },"
+                      - generic [ref=e777]: "* { role: \"tool\", content: \"Error: Model incorrectly returned multiple structured responses (ContactInfo, EventDetails) when only one is expected.\\n Please fix your mistakes.\", tool_call_id: \"call_2\", name: \"EventDetails\" },"
+                      - generic [ref=e778]: "* { role: \"assistant\", content: \"\", tool_calls: [ { name: \"ContactInfo\", args: { name: \"John Doe\", email: \"john@email.com\" }, id: \"call_3\" } ] },"
+                      - generic [ref=e779]: "* { role: \"tool\", content: \"Returning structured response: {'name': 'John Doe', 'email': 'john@email.com'}\", tool_call_id: \"call_3\", name: \"ContactInfo\" }"
+                      - generic [ref=e780]: "* ],"
+                      - generic [ref=e781]: "* structuredResponse: { name: \"John Doe\", email: \"john@email.com\" }"
+                      - generic [ref=e782]: "* }"
+                      - generic [ref=e783]: "*/"
+                  - heading "Schema validation error" [level=4] [ref=e784]:
+                    - 'link "Navigate to header: Schema validation error" [ref=e785] [cursor=pointer]':
+                      - /url: "#schema-validation-error"
+                  - generic [ref=e787]: "When structured output doesn’t match the expected schema, the agent provides specific error feedback:"
+                  - generic [ref=e788]:
+                    - generic [ref=e790]:
+                      - button "Copy the contents from the code block" [ref=e791] [cursor=pointer]
+                      - status [ref=e794]
+                    - code [ref=e798]:
+                      - generic [ref=e799]: import * as z from "zod";
+                      - generic [ref=e800]: "import { createAgent, toolStrategy } from \"langchain\";"
+                      - generic [ref=e801]: "const ProductRating = z.object({"
+                      - generic [ref=e802]: "rating: z.number().min(1).max(5).describe(\"Rating from 1-5\"),"
+                      - generic [ref=e803]: "comment: z.string().describe(\"Review comment\"),"
+                      - generic [ref=e804]: "});"
+                      - generic [ref=e805]: "const agent = createAgent({"
+                      - generic [ref=e806]: "model: \"gpt-6.1-sol\","
+                      - generic [ref=e807]: "tools: [],"
+                      - generic [ref=e808]: "responseFormat: toolStrategy(ProductRating),"
+                      - generic [ref=e809]: "});"
+                      - generic [ref=e810]: "const result = await agent.invoke({"
+                      - generic [ref=e811]: "messages: ["
+                      - generic [ref=e812]: "{"
+                      - generic [ref=e813]: "role: \"user\","
+                      - generic [ref=e814]: "content: \"Parse this: Amazing product, 10/10!\","
+                      - generic [ref=e815]: "},"
+                      - generic [ref=e816]: "],"
+                      - generic [ref=e817]: "});"
+                      - generic [ref=e818]: console.log(result);
+                      - generic [ref=e819]: /**
+                      - generic [ref=e820]: "* {"
+                      - generic [ref=e821]: "* messages: ["
+                      - generic [ref=e822]: "* { role: \"user\", content: \"Parse this: Amazing product, 10/10!\" },"
+                      - generic [ref=e823]: "* { role: \"assistant\", content: \"\", tool_calls: [ { name: \"ProductRating\", args: { rating: 10, comment: \"Amazing product\" }, id: \"call_1\" } ] },"
+                      - generic [ref=e824]: "* { role: \"tool\", content: \"Error: Failed to parse structured output for tool 'ProductRating': 1 validation error for ProductRating\\nrating\\n Input should be less than or equal to 5 [type=less_than_equal, input_value=10, input_type=int].\\n Please fix your mistakes.\", tool_call_id: \"call_1\", name: \"ProductRating\" },"
+                      - generic [ref=e825]: "* { role: \"assistant\", content: \"\", tool_calls: [ { name: \"ProductRating\", args: { rating: 5, comment: \"Amazing product\" }, id: \"call_2\" } ] },"
+                      - generic [ref=e826]: "* { role: \"tool\", content: \"Returning structured response: {'rating': 5, 'comment': 'Amazing product'}\", tool_call_id: \"call_2\", name: \"ProductRating\" }"
+                      - generic [ref=e827]: "* ],"
+                      - generic [ref=e828]: "* structuredResponse: { rating: 5, comment: \"Amazing product\" }"
+                      - generic [ref=e829]: "* }"
+                      - generic [ref=e830]: "*/"
+                  - heading "Error handling strategies" [level=4] [ref=e831]:
+                    - 'link "Navigate to header: Error handling strategies" [ref=e832] [cursor=pointer]':
+                      - /url: "#error-handling-strategies"
+                  - generic [ref=e834]:
+                    - text: You can customize how errors are handled using the
+                    - code [ref=e835]: handleErrors
+                    - text: "parameter:"
+                  - strong [ref=e837]: "Custom error message:"
+                  - generic [ref=e838]:
+                    - generic [ref=e840]:
+                      - button "Copy the contents from the code block" [ref=e841] [cursor=pointer]
+                      - status [ref=e844]
+                    - code [ref=e848]:
+                      - generic [ref=e849]: "const responseFormat = toolStrategy(ProductRating, {"
+                      - generic [ref=e850]: "handleError: \"Please provide a valid rating between 1-5 and include a comment.\""
+                      - generic [ref=e851]: )
+                      - generic [ref=e852]: "// Error message becomes:"
+                      - generic [ref=e853]: "// { role: \"tool\", content: \"Please provide a valid rating between 1-5 and include a comment.\" }"
+                  - strong [ref=e855]: "Handle specific exceptions only:"
+                  - generic [ref=e856]:
+                    - generic [ref=e858]:
+                      - button "Copy the contents from the code block" [ref=e859] [cursor=pointer]
+                      - status [ref=e862]
+                    - code [ref=e866]:
+                      - generic [ref=e867]: "import { ToolInputParsingException } from \"@langchain/core/tools\";"
+                      - generic [ref=e868]: "const responseFormat = toolStrategy(ProductRating, {"
+                      - generic [ref=e869]: "handleError: (error: ToolStrategyError) => {"
+                      - generic [ref=e870]: "if (error instanceof ToolInputParsingException) {"
+                      - generic [ref=e871]: return "Please provide a valid rating between 1-5 and include a comment.";
+                      - generic [ref=e872]: "}"
+                      - generic [ref=e873]: return error.message;
+                      - generic [ref=e874]: "}"
+                      - generic [ref=e875]: )
+                      - generic [ref=e876]: "// Only validation errors get retried with default message:"
+                      - generic [ref=e877]: "// { role: \"tool\", content: \"Error: Failed to parse structured output for tool 'ProductRating': ...\\n Please fix your mistakes.\" }"
+                  - strong [ref=e879]: "Handle multiple exception types:"
+                  - generic [ref=e880]:
+                    - generic [ref=e882]:
+                      - button "Copy the contents from the code block" [ref=e883] [cursor=pointer]
+                      - status [ref=e886]
+                    - code [ref=e890]:
+                      - generic [ref=e891]: "const responseFormat = toolStrategy(ProductRating, {"
+                      - generic [ref=e892]: "handleError: (error: ToolStrategyError) => {"
+                      - generic [ref=e893]: "if (error instanceof ToolInputParsingException) {"
+                      - generic [ref=e894]: return "Please provide a valid rating between 1-5 and include a comment.";
+                      - generic [ref=e895]: "}"
+                      - generic [ref=e896]: "if (error instanceof CustomUserError) {"
+                      - generic [ref=e897]: return "This is a custom user error.";
+                      - generic [ref=e898]: "}"
+                      - generic [ref=e899]: return error.message;
+                      - generic [ref=e900]: "}"
+                      - generic [ref=e901]: )
+                  - strong [ref=e903]: "No error handling:"
+                  - generic [ref=e904]:
+                    - generic [ref=e906]:
+                      - button "Copy the contents from the code block" [ref=e907] [cursor=pointer]
+                      - status [ref=e910]
+                    - code [ref=e914]:
+                      - generic [ref=e915]: "const responseFormat = toolStrategy(ProductRating, {"
+                      - generic [ref=e916]: "handleError: false // All errors raised"
+                      - generic [ref=e917]: )
+                  - heading "Model refusal" [level=4] [ref=e918]:
+                    - 'link "Navigate to header: Model refusal" [ref=e919] [cursor=pointer]':
+                      - /url: "#model-refusal"
+                  - generic [ref=e921]:
+                    - text: When the model refuses, it returns no structured output. With
+                    - code [ref=e922]: providerStrategy
+                    - text: ", the agent throws"
+                    - code [ref=e923]: StructuredOutputParsingError
+                    - text: . With
+                    - code [ref=e924]: toolStrategy
+                    - text: ", the agent ends without a"
+                    - code [ref=e925]: structuredResponse
+                    - text: . To throw
+                    - link [ref=e926] [cursor=pointer]:
+                      - /url: https://reference.langchain.com/javascript/langchain-core/errors/ModelRefusalError
+                      - code [ref=e927]: ModelRefusalError
+                    - text: for either strategy, add
+                    - link [ref=e928] [cursor=pointer]:
+                      - /url: https://reference.langchain.com/javascript/langchain/index/modelRefusalMiddleware
+                      - code [ref=e929]: modelRefusalMiddleware
+                    - text: ":"
+                  - generic [ref=e930]:
+                    - generic [ref=e932]:
+                      - button "Copy the contents from the code block" [ref=e933] [cursor=pointer]
+                      - status [ref=e936]
+                    - code [ref=e940]:
+                      - generic [ref=e941]: "import { createAgent, modelRefusalMiddleware } from \"langchain\";"
+                      - generic [ref=e942]: "const agent = createAgent({"
+                      - generic [ref=e943]: "model: \"claude-sonnet-5-5\","
+                      - generic [ref=e944]: "responseFormat: ProductRating,"
+                      - generic [ref=e945]: "middleware: [modelRefusalMiddleware()],"
+                      - generic [ref=e946]: "});"
+                  - generic [ref=e947]:
+                    - code [ref=e948]: modelRefusalMiddleware
+                    - text: requires
+                    - code [ref=e949]: langchain>=1.6.4
+                    - text: . See
+                    - link "Handle a refusal" [ref=e950] [cursor=pointer]:
+                      - /url: /oss/javascript/langchain/middleware/built-in#handle-a-refusal
+                    - text: for ways to respond.
+                  - heading "Handle parsing errors in chains" [level=2] [ref=e951]:
+                    - 'link "Navigate to header: Handle parsing errors in chains" [ref=e952] [cursor=pointer]':
+                      - /url: "#handle-parsing-errors-in-chains"
+                  - generic [ref=e954]:
+                    - text: The strategies above, including
+                    - code [ref=e955]: handleError
+                    - text: retries, apply to agents created with
+                    - code [ref=e956]: createAgent
+                    - text: . Chains composed with
+                    - code [ref=e957]: .pipe()
+                    - text: (for example,
+                    - code [ref=e958]: prompt.pipe(model).pipe(parser)
+                    - text: ") have no built-in retry mechanism for output parsing failures. To handle malformed model output in a chain, use one of the following approaches:"
+                  - list [ref=e959]:
+                    - listitem [ref=e960]:
+                      - strong [ref=e961]: Model-level structured output
+                      - text: ": Bind the schema to the model with"
+                      - link [ref=e962] [cursor=pointer]:
+                        - /url: https://reference.langchain.com/javascript/langchain-core/language_models/chat_models/BaseChatModel/withStructuredOutput
+                        - code [ref=e963]: withStructuredOutput
+                      - text: . When the provider supports native structured output, it enforces the schema and avoids most parsing failures. See
+                      - link "Models - Structured output" [ref=e964] [cursor=pointer]:
+                        - /url: /oss/javascript/langchain/models#structured-output
+                      - text: . Use this approach when the model supports it.
+                    - listitem [ref=e965]:
+                      - strong [ref=e966]: Fix malformed output with a model
+                      - text: ": Wrap the output parser in an"
+                      - code [ref=e967]: OutputFixingParser
+                      - text: from
+                      - link [ref=e968] [cursor=pointer]:
+                        - /url: https://www.npmjs.com/package/@langchain/classic
+                        - code [ref=e969]: "@langchain/classic"
+                      - text: . On a parsing failure, the wrapper sends the malformed output, the parser’s format instructions, and the error message to a model and parses the corrected response.
+                  - note "Note" [ref=e970]:
+                    - generic [ref=e975]:
+                      - code [ref=e976]: OutputFixingParser
+                      - text: requires the
+                      - code [ref=e977]: "@langchain/classic"
+                      - text: package. Before v1, it was available from
+                      - code [ref=e978]: langchain/output_parsers
+                      - text: .
+                  - generic [ref=e979]:
+                    - generic [ref=e981]:
+                      - button "Copy the contents from the code block" [ref=e982] [cursor=pointer]
+                      - status [ref=e985]
+                    - code [ref=e989]:
+                      - generic [ref=e990]: "import { OutputFixingParser } from \"@langchain/classic/output_parsers\";"
+                      - generic [ref=e991]: "import { StructuredOutputParser } from \"@langchain/core/output_parsers\";"
+                      - generic [ref=e992]: "import { ChatPromptTemplate } from \"@langchain/core/prompts\";"
+                      - generic [ref=e993]: "import { initChatModel } from \"langchain\";"
+                      - generic [ref=e994]: import * as z from "zod";
+                      - generic [ref=e995]: "const ProductReview = z.object({"
+                      - generic [ref=e996]: "rating: z.number().min(1).max(5).describe(\"The rating of the product (1-5)\"),"
+                      - generic [ref=e997]: "sentiment: z.enum([\"positive\", \"negative\"]).describe(\"The sentiment of the review\"),"
+                      - generic [ref=e998]: "});"
+                      - generic [ref=e999]: const model = await initChatModel("gpt-5.4");
+                      - generic [ref=e1000]: const baseParser = StructuredOutputParser.fromZodSchema(ProductReview);
+                      - generic [ref=e1001]: const fixingParser = OutputFixingParser.fromLLM(model, baseParser);
+                      - generic [ref=e1002]: const prompt = ChatPromptTemplate.fromMessages([
+                      - generic [ref=e1003]: "[\"system\", \"Analyze the product review.\\n{format_instructions}\"],"
+                      - generic [ref=e1004]: "[\"user\", \"{review}\"],"
+                      - generic [ref=e1005]: "]);"
+                      - generic [ref=e1006]: const chain = prompt.pipe(model).pipe(fixingParser);
+                      - generic [ref=e1007]: "const result = await chain.invoke({"
+                      - generic [ref=e1008]: "review: \"Great product, 5 stars! Fast shipping, but expensive.\","
+                      - generic [ref=e1009]: "format_instructions: baseParser.getFormatInstructions(),"
+                      - generic [ref=e1010]: "});"
+                      - generic [ref=e1011]: "// { rating: 5, sentiment: \"positive\" }"
+                  - generic [ref=e1012]: The wrapped parser only invokes the fixing model when the initial parse fails, so well-formed output incurs no extra model calls.
+                  - note "Warning" [ref=e1013]:
+                    - generic [ref=e1018]:
+                      - code [ref=e1019]: OutputFixingParser
+                      - text: retries only errors thrown as
+                      - code [ref=e1020]: OutputParserException
+                      - text: ". Parsers that throw raw errors are not retried: for example,"
+                      - code [ref=e1021]: JsonOutputParser
+                      - text: throws a plain
+                      - code [ref=e1022]: SyntaxError
+                      - text: on invalid JSON, which propagates uncaught. Wrap a parser that throws
+                      - code [ref=e1023]: OutputParserException
+                      - text: ", such as"
+                      - code [ref=e1024]: StructuredOutputParser
+                      - text: .
+                  - separator [ref=e1025]
+                  - generic [ref=e1026]:
+                    - generic [ref=e1031]:
+                      - link "Connect these docs" [ref=e1032] [cursor=pointer]:
+                        - /url: /use-these-docs
+                      - text: to your agent of choice via MCP for real-time answers.
+                    - generic [ref=e1037]:
+                      - link "Edit this page on GitHub" [ref=e1038] [cursor=pointer]:
+                        - /url: https://github.com/langchain-ai/docs/edit/main/src/oss/langchain/structured-output.mdx
+                      - text: or
+                      - link "file an issue" [ref=e1039] [cursor=pointer]:
+                        - /url: https://github.com/langchain-ai/docs/issues/new/choose
+                      - text: .
+                - generic [ref=e1041]:
+                  - paragraph [ref=e1042]: Was this page helpful?
+                  - generic [ref=e1044]:
+                    - button "Yes" [ref=e1045] [cursor=pointer]
+                    - button "No" [ref=e1049] [cursor=pointer]
+            - contentinfo [ref=e1053]:
+              - generic [ref=e1055]:
+                - link "Docs by LangChain home page light logo" [ref=e1057] [cursor=pointer]:
+                  - /url: /
+                  - generic [ref=e1058]: Docs by LangChain home page
+                  - img "light logo" [ref=e1059]
+                - generic [ref=e1060]:
+                  - generic [ref=e1062]:
+                    - paragraph [ref=e1063]: Resources
+                    - link "Forum" [ref=e1064] [cursor=pointer]:
+                      - /url: https://forum.langchain.com/
+                    - link "Changelog" [ref=e1065] [cursor=pointer]:
+                      - /url: https://changelog.langchain.com/
+                    - link "LangChain Academy" [ref=e1066] [cursor=pointer]:
+                      - /url: https://academy.langchain.com/
+                    - link "Contact Sales" [ref=e1067] [cursor=pointer]:
+                      - /url: https://www.langchain.com/contact-sales
+                  - generic [ref=e1069]:
+                    - paragraph [ref=e1070]: Company
+                    - link "Home" [ref=e1071] [cursor=pointer]:
+                      - /url: https://langchain.com/
+                    - link "Trust Center" [ref=e1072] [cursor=pointer]:
+                      - /url: https://trust.langchain.com/
+                    - link "Careers" [ref=e1073] [cursor=pointer]:
+                      - /url: https://langchain.com/careers
+                    - link "Blog" [ref=e1074] [cursor=pointer]:
+                      - /url: https://blog.langchain.com/
+                - generic [ref=e1075]:
+                  - link "github" [ref=e1076] [cursor=pointer]:
+                    - /url: https://github.com/langchain-ai
+                  - link "x" [ref=e1079] [cursor=pointer]:
+                    - /url: https://x.com/LangChain
+                  - link "linkedin" [ref=e1082] [cursor=pointer]:
+                    - /url: https://www.linkedin.com/company/langchain
+                  - link "youtube" [ref=e1085] [cursor=pointer]:
+                    - /url: https://www.youtube.com/@LangChain
+  - complementary "Chat LangChain" [ref=e1088]:
+    - generic [ref=e1090]:
+      - heading "Chat LangChain" [level=2] [ref=e1091]
+      - generic [ref=e1092]:
+        - link "Open Chat LangChain in a new tab" [ref=e1093] [cursor=pointer]:
+          - /url: https://chat.langchain.com/
+        - button "Close Chat LangChain" [ref=e1098] [cursor=pointer]

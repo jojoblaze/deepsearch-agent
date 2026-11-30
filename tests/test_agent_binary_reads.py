@@ -10,29 +10,22 @@ from deepagents.backends import CompositeBackend, FilesystemBackend
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from deepsearch_agent.agent import nodes as nodes_module
 from deepsearch_agent.agent.nodes import build_nodes
-from deepsearch_agent.config import Settings
+from guards.binary_read_guard import make_binary_read_guard
+from config import Settings
 
 
-class _StubAgent:
-    """Stub deep agent that records browsing results through the bound tool."""
+class _MarkdownAgent:
+    """Stub deep agent that answers with a Markdown page, like the browsing agent."""
 
-    def __init__(self, tools: list[Any], records: list[dict[str, Any]]) -> None:
-        self._tools = tools
-        self._records = records
-
-    def _record(self) -> dict[str, Any]:
-        tool = next(t for t in self._tools if getattr(t, "name", None) == "record_browsing_result")
-        for entry in self._records:
-            tool.invoke(entry)
-        return {"messages": []}
+    def __init__(self, markdown: str) -> None:
+        self._markdown = markdown
 
     def invoke(self, *_: Any, **__: Any) -> dict[str, Any]:
-        return self._record()
+        return {"messages": [AIMessage(content=self._markdown)]}
 
     async def ainvoke(self, *_: Any, **__: Any) -> dict[str, Any]:
-        return self._record()
+        return {"messages": [AIMessage(content=self._markdown)]}
 
 
 @asynccontextmanager
@@ -60,28 +53,17 @@ def _pdf_backend(tmp_path) -> FilesystemBackend:
 def test_browse_pages_binds_backend_and_guards_pdf_reads(monkeypatch, tmp_path) -> None:
     captured: dict[str, Any] = {}
 
-    def fake_create_deep_agent(**kwargs: Any) -> _StubAgent:
+    def fake_create_deep_agent(**kwargs: Any) -> _MarkdownAgent:
         captured.update(kwargs)
-        return _StubAgent(
-            kwargs["tools"],
-            [
-                {
-                    "query": "ferrari bilancio",
-                    "title": "Report",
-                    "url": "https://example.com",
-                    "snippet": "s",
-                    "page_content": "Annual report content",
-                }
-            ],
-        )
+        return _MarkdownAgent("# Annual report\n\nAnnual report content")
 
-    monkeypatch.setattr(nodes_module, "create_deep_agent", fake_create_deep_agent)
     monkeypatch.chdir(tmp_path)
 
     _, _, _, _, browse_pages, _ = build_nodes(
         lambda query, max_results: [],
         lambda _: object(),
         Settings(OPENAI_API_KEY="test-key", OPENAI_MODEL="dummy-model"),
+        deep_agent_factory=fake_create_deep_agent,
         browser_tools_factory=_fake_browser_tools,
     )
 
@@ -89,7 +71,12 @@ def test_browse_pages_binds_backend_and_guards_pdf_reads(monkeypatch, tmp_path) 
         browse_pages(
             {
                 "search_results": [
-                    {"reason": "r", "query": "ferrari bilancio", "url": "https://example.com"}
+                    {
+                        "reason": "r",
+                        "query": "ferrari bilancio",
+                        "url": "https://example.com",
+                        "snippet": "s",
+                    }
                 ]
             }
         )
@@ -98,9 +85,10 @@ def test_browse_pages_binds_backend_and_guards_pdf_reads(monkeypatch, tmp_path) 
     assert isinstance(result["search_results"], list)
     assert result["search_results"][0]["url"] == "https://example.com"
     assert result["search_results"][0]["snippet"] == "s"
-    assert result["search_results"][0]["page_content"] == "Annual report content"
-    # Browsing results are collected by the recording tool, not by a structured response.
+    assert result["search_results"][0]["page_content"] == "# Annual report\n\nAnnual report content"
+    # Browsing returns the Markdown of the final message, not a structured response.
     assert "response_format" not in captured
+
     backend = captured["backend"]
     assert isinstance(backend, CompositeBackend)
     # Summarization and subagents must share the filesystem backend, otherwise
@@ -119,17 +107,63 @@ def test_browse_pages_binds_backend_and_guards_pdf_reads(monkeypatch, tmp_path) 
     assert isinstance(captured["subagents"][0]["system_prompt"], str)
 
 
-def test_browse_pages_errors_when_agent_records_no_results(monkeypatch, tmp_path) -> None:
-    def fake_create_deep_agent(**kwargs: Any) -> _StubAgent:
-        return _StubAgent(kwargs["tools"], [])
+def test_browse_pages_keeps_browser_session_open_while_the_agent_runs(monkeypatch, tmp_path) -> None:
+    """The MCP session owns the browser state, so it must outlive the agent run."""
+    session: dict[str, bool] = {"open": False}
+    session_state_during_run: list[bool] = []
 
-    monkeypatch.setattr(nodes_module, "create_deep_agent", fake_create_deep_agent)
+    @asynccontextmanager
+    async def _tracked_browser_tools():
+        session["open"] = True
+        try:
+            yield [object()]
+        finally:
+            session["open"] = False
+
+    class _SessionAwareAgent(_MarkdownAgent):
+        async def ainvoke(self, *_: Any, **__: Any) -> dict[str, Any]:
+            session_state_during_run.append(session["open"])
+            return {"messages": [AIMessage(content="# Annual report")]}
+
+    def fake_create_deep_agent(**kwargs: Any) -> _SessionAwareAgent:
+        return _SessionAwareAgent("# Annual report")
+
     monkeypatch.chdir(tmp_path)
 
     _, _, _, _, browse_pages, _ = build_nodes(
         lambda query, max_results: [],
         lambda _: object(),
         Settings(OPENAI_API_KEY="test-key", OPENAI_MODEL="dummy-model"),
+        deep_agent_factory=fake_create_deep_agent,
+        browser_tools_factory=_tracked_browser_tools,
+    )
+
+    result = asyncio.run(
+        browse_pages(
+            {
+                "search_results": [
+                    {"reason": "r", "query": "ferrari bilancio", "url": "https://example.com"}
+                ]
+            }
+        )
+    )
+
+    assert session_state_during_run == [True]
+    assert session["open"] is False
+    assert result["search_results"][0]["url"] == "https://example.com"
+
+
+def test_browse_pages_errors_when_agent_returns_no_content(monkeypatch, tmp_path) -> None:
+    def fake_create_deep_agent(**kwargs: Any) -> _MarkdownAgent:
+        return _MarkdownAgent("")
+
+    monkeypatch.chdir(tmp_path)
+
+    _, _, _, _, browse_pages, _ = build_nodes(
+        lambda query, max_results: [],
+        lambda _: object(),
+        Settings(OPENAI_API_KEY="test-key", OPENAI_MODEL="dummy-model"),
+        deep_agent_factory=fake_create_deep_agent,
         browser_tools_factory=_fake_browser_tools,
     )
 
@@ -143,7 +177,7 @@ def test_browse_pages_errors_when_agent_records_no_results(monkeypatch, tmp_path
         )
     )
 
-    assert "did not record any results" in result["error"]
+    assert "did not return any page content" in result["error"]
 
 
 def test_read_file_on_pdf_is_redirected(tmp_path) -> None:
@@ -169,7 +203,7 @@ def test_read_file_on_pdf_is_redirected(tmp_path) -> None:
         tools=[],
         backend=_pdf_backend(tmp_path),
         middleware=[
-            nodes_module.make_binary_read_guard("Delegate it to the ocr-agent with the task tool.")
+            make_binary_read_guard("Delegate it to the ocr-agent with the task tool.")
         ],
     )
 
