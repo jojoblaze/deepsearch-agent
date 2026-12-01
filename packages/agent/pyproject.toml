@@ -1,0 +1,31 @@
+[project]
+name = "deepsearch-agent"
+version = "0.1.0"
+description = "Deep web search agent with LangChain and LangGraph"
+requires-python = ">=3.12"
+dependencies = [
+    "deepsearch-browsing",
+    "deepsearch-core",
+    "deepsearch-ocr",
+    "deepagents>=0.7.42",
+    "httpx>=0.28.1",
+    "langchain>=1.4.0",
+    "langchain-openai>=1.3.5",
+    "langfuse>=5.2.0",
+    "langgraph>=1.2.9",
+]
+
+[project.scripts]
+deepsearch = "deepsearch_agent.cli:main"
+
+[tool.uv.sources]
+deepsearch-browsing = { workspace = true }
+deepsearch-core = { workspace = true }
+deepsearch-ocr = { workspace = true }
+
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/deepsearch_agent"]

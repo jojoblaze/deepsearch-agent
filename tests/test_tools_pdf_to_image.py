@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import pymupdf
-
 from deepagents.backends import FilesystemBackend
-from tools.pdf_to_image import make_pdf_to_image_tool
+
+from ocr_agent.pdf_to_image import make_pdf_to_image_tool
 
 
 def _pdf_bytes(pages: int) -> bytes:

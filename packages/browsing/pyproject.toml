@@ -1,0 +1,26 @@
+[project]
+name = "deepsearch-browsing"
+version = "0.1.0"
+description = "Browse a single URL and return its content as Markdown"
+requires-python = ">=3.12"
+dependencies = [
+    "deepsearch-core",
+    "deepsearch-ocr",
+    "deepagents>=0.7.42",
+    "langchain[mcp]>=1.4.0",
+    "langfuse>=5.2.0",
+]
+
+[project.scripts]
+deepsearch-browse = "web_navigator_agent.cli:main"
+
+[tool.uv.sources]
+deepsearch-core = { workspace = true }
+deepsearch-ocr = { workspace = true }
+
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/web_navigator_agent"]

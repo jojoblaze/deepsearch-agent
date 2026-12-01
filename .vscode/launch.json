@@ -1,22 +1,22 @@
 {
   "version": "0.2.0",
   "configurations": [
-      {
-        "name": "Debug CLI (prompt for query)",
-        "type": "debugpy",
-        "request": "launch",
-        "module": "main",
-        "args": ["${input:query}"],
-        "cwd": "${workspaceFolder}",
-        "envFile": "${workspaceFolder}/.env",
-        "console": "integratedTerminal",
-        "justMyCode": false
-      },
+    {
+      "name": "Debug CLI (prompt for query)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "deepsearch_agent.cli",
+      "args": ["${input:query}"],
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
     {
       "name": "Debug CLI (no query, print usage)",
       "type": "debugpy",
       "request": "launch",
-      "module": "main",
+      "module": "deepsearch_agent.cli",
       "args": [],
       "cwd": "${workspaceFolder}",
       "envFile": "${workspaceFolder}/.env",
@@ -27,7 +27,7 @@
       "name": "Debug CLI (generate Mermaid graph)",
       "type": "debugpy",
       "request": "launch",
-      "module": "main",
+      "module": "deepsearch_agent.cli",
       "args": ["--mermaid-output", "graph.mmd"],
       "cwd": "${workspaceFolder}",
       "envFile": "${workspaceFolder}/.env",
@@ -38,7 +38,7 @@
       "name": "Debug CLI (query + benchmark output)",
       "type": "debugpy",
       "request": "launch",
-      "module": "main",
+      "module": "deepsearch_agent.cli",
       "args": [
         "${input:query}",
         "--benchmark-output",
@@ -74,7 +74,7 @@
       "name": "Debug WebNavigatorCLI (prompt for query)",
       "type": "debugpy",
       "request": "launch",
-      "module": "web_navigator_main",
+      "module": "web_navigator_agent.cli",
       "args": [
         "${input:url}",
         "--query",
@@ -89,7 +89,7 @@
       "name": "Debug OCR CLI (prompt for path)",
       "type": "debugpy",
       "request": "launch",
-      "module": "ocr_agent_main",
+      "module": "ocr_agent.cli",
       "args": [
         "${input:path}",
         "--pages",

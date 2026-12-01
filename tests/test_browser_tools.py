@@ -1,5 +1,7 @@
 from __future__ import annotations
-from web_navigator_agent.web_navigator_agent import _select_browser_tools
+
+from web_navigator_agent.agent import _select_browser_tools
+
 
 class _NamedTool:
     def __init__(self, name: str) -> None:

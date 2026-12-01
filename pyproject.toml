@@ -1,19 +1,27 @@
 [project]
-name = "deepsearch-agent"
+name = "deepsearch-workspace"
 version = "0.1.0"
-description = "Deep web search agent with LangChain and LangGraph"
+description = "Workspace root for the deepsearch agents"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "deepagents>=0.7.42",
-    "httpx>=0.28.1",
-    "langchain[mcp]>=1.4.0",
-    "langchain-openai>=1.3.5",
-    "langfuse>=5.2.0",
-    "langgraph>=1.2.9",
-    "pydantic-settings>=2.14.2",
-    "pymupdf>=2.2",
+    "deepsearch-agent",
+    "deepsearch-browsing",
+    "deepsearch-core",
+    "deepsearch-ocr",
 ]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+deepsearch-agent = { workspace = true }
+deepsearch-browsing = { workspace = true }
+deepsearch-core = { workspace = true }
+deepsearch-ocr = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -21,17 +29,13 @@ dev = [
     "ruff>=0.15.21",
 ]
 
-[project.scripts]
-deepsearch = "main:main"
-deepsearch-browse = "web_navigator_main:main"
-deepsearch-ocr = "ocr_agent_main:main"
-
-[build-system]
-requires = ["hatchling>=1.25.0"]
-build-backend = "hatchling.build"
-
 [tool.ruff]
 line-length = 100
+# Vendored agent skills, synced via skills-lock.json: not ours to reformat.
+extend-exclude = [".agents", ".claude"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["deepsearch_agent", "deepsearch_core", "ocr_agent", "web_navigator_agent"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+testpaths = ["tests"]

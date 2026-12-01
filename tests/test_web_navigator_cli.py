@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-import web_navigator_main as navigator_cli
+from web_navigator_agent import cli as navigator_cli
 
 
 def _patch_settings(monkeypatch) -> None:

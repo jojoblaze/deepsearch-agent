@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import main as cli_main
+from deepsearch_agent import cli as cli_main
 
 
 class _FakeGraphView:

@@ -33,20 +33,47 @@ Run with benchmark artifact output:
 uv run deepsearch "ultime novita su langgraph" --benchmark-output benchmarks/latest.json
 ```
 
+### Runtime data
+
+Downloads, temporary files and agent memories are written under a single data directory,
+never in the process working directory, so an agent imported by another project cannot write
+into that project:
+
+- default: the platform user data directory (`platformdirs`), e.g.
+  `~/.local/share/deepsearch` on Linux, `~/Library/Application Support/deepsearch` on macOS;
+- override with `DEEPSEARCH_DATA_DIR`;
+- layout inside it: `filesystem-backend/` (the virtual filesystem, including `/downloads`) and
+  `deepsearch-memories/` (the `/memories` route).
+
+Set `DEEPSEARCH_DATA_DIR=.` to keep the data inside the repository, where earlier versions
+wrote it by default.
+
 ## Modules and entry points
 
-Each agent lives in its own package under `src/` and has a dedicated entry point, so it can be
-run (and tested) on its own while sharing configuration, tools and observability:
+The project is a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/): each
+agent is its own installable distribution under `packages/`, with a stable top-level import
+name and a dedicated entry point. They share `deepsearch_core` (configuration, observability,
+runtime, web tools) and can be installed and used one at a time:
 
-| Command | Package | Description |
-| --- | --- | --- |
-| `deepsearch` | `src/deepsearch_agent/` | Full search workflow (planning, search, browsing, synthesis) |
-| `deepsearch-browse` | `src/web_navigator_agent/` | Browse a single URL and return its content as Markdown |
-| `deepsearch-ocr` | `src/ocr_agent/` | OCR of local PDFs and images |
+| Command | Distribution | Import package | Description |
+| --- | --- | --- | --- |
+| `deepsearch` | `packages/agent/` (`deepsearch-agent`) | `deepsearch_agent` | Full search workflow (planning, search, browsing, synthesis) |
+| `deepsearch-browse` | `packages/browsing/` (`deepsearch-browsing`) | `web_navigator_agent` | Browse a single URL and return its content as Markdown |
+| `deepsearch-ocr` | `packages/ocr/` (`deepsearch-ocr`) | `ocr_agent` | OCR of local PDFs and images |
+| — | `packages/core/` (`deepsearch-core`) | `deepsearch_core` | Shared config, observability, runtime, web tools, guards |
 
-`web_navigator_agent` reuses the OCR agent: `ocr_agent.make_ocr_subagent()` is registered as
-one of its subagents, so a document saved in `/downloads` can be delegated with the `task`
-tool. The reverse is not needed: `run_ocr_agent()` builds the same agent standalone.
+The dependency chain is acyclic: `deepsearch_core` ← `ocr_agent` ← `web_navigator_agent` ←
+`deepsearch_agent`. `web_navigator_agent` reuses the OCR agent: `ocr_agent.make_ocr_subagent()`
+is registered as one of its subagents, so a document saved in `/downloads` can be delegated with
+the `task` tool. The reverse is not needed: `run_ocr_agent()` builds the same agent standalone.
+
+Each package exposes its public API from `__init__.py`, so it can be imported from another
+project:
+
+```python
+from ocr_agent import run_ocr_agent
+from web_navigator_agent import run_web_navigator_agent
+```
 
 ### Web navigator CLI
 
@@ -155,22 +182,29 @@ Latest benchmark table:
 ## Project Layout
 
 ```text
-src/
-	agent_runtime.py      # backend filesystem e helper condivisi dagli agenti
-	benchmark.py
-	config.py
-	llm_factory.py
-	observability.py
-	main.py               # CLI `deepsearch`
-	deepsearch_agent/     # grafo LangGraph principale
-		agent/
-	web_navigator_agent/  # agente di browsing (CLI `deepsearch-browse`)
-	web_navigator_main.py
-	ocr_agent/            # agente OCR (CLI `deepsearch-ocr`)
-	ocr_agent_main.py
-	tools/
-	guards/
-tests/
+packages/
+	core/                 # deepsearch-core → import `deepsearch_core`
+		src/deepsearch_core/
+			config.py          # ambient configuration (.env)
+			observability.py   # structured logging, spans, Langfuse
+			benchmark.py       # per-run metrics collector
+			llm_factory.py     # ChatOpenAI factory
+			runtime.py         # filesystem backend e helper condivisi
+			web_helper.py      # Serper + estrazione HTML
+			web_tools.py       # search_web, download, current_date_and_time
+			tool_call_logger.py
+			guards/            # middleware condivisi
+	ocr/                  # deepsearch-ocr → import `ocr_agent` (CLI `deepsearch-ocr`)
+		src/ocr_agent/
+			agent.py  prompts.py  cli.py  pdf_to_image.py
+	browsing/             # deepsearch-browsing → import `web_navigator_agent`
+		src/web_navigator_agent/
+			agent.py  prompts.py  cli.py          # CLI `deepsearch-browse`
+	agent/                # deepsearch-agent → import `deepsearch_agent`
+		src/deepsearch_agent/
+			cli.py                                # CLI `deepsearch`
+			agent/                                # grafo LangGraph principale
+tests/                    # test suite (importa i package installati)
 ```
 
 ## Example: annual report analysis

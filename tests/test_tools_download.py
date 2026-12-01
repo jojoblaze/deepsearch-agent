@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import httpx
-
 from deepagents.backends import CompositeBackend, FilesystemBackend
-from tools import web_tools as tools_module
+
+from deepsearch_core import web_tools as tools_module
 
 PDF_BYTES = b"%PDF-1.4 fake binary payload"
 

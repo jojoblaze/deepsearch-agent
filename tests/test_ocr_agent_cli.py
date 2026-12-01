@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-import ocr_agent_main as ocr_cli
+from ocr_agent import cli as ocr_cli
 
 
 def _patch_settings(monkeypatch) -> None:

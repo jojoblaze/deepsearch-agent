@@ -11,8 +11,8 @@ from langchain_core.language_models.fake_chat_models import FakeMessagesListChat
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from deepsearch_agent.agent.nodes import build_nodes
-from guards.binary_read_guard import make_binary_read_guard
-from config import Settings
+from deepsearch_core.config import Settings
+from deepsearch_core.guards.binary_read_guard import make_binary_read_guard
 
 
 class _MarkdownAgent:
@@ -34,7 +34,7 @@ async def _fake_browser_tools():
 
 
 class _ToolCallingFakeModel(FakeMessagesListChatModel):
-    def bind_tools(self, tools: Any, **kwargs: Any) -> "_ToolCallingFakeModel":
+    def bind_tools(self, tools: Any, **kwargs: Any) -> _ToolCallingFakeModel:
         return self
 
 

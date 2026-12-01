@@ -9,7 +9,7 @@ from deepagents.backends import FilesystemBackend
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from ocr_agent.ocr_agent import (
+from ocr_agent.agent import (
     DEFAULT_DOCUMENT_DIR,
     OCR_SUBAGENT_NAME,
     build_ocr_task,

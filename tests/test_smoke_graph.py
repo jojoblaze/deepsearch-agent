@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from langchain_core.messages import AIMessage
 
 from deepsearch_agent.agent.graph import build_graph
-from config import Settings
+from deepsearch_core.config import Settings
 
 
 class _DummyResponse:

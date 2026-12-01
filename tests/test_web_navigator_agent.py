@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from langchain_core.messages import AIMessage
 
-from web_navigator_agent.web_navigator_agent import (
+from web_navigator_agent.agent import (
     build_web_navigator_task,
     run_web_navigator_agent,
     run_web_navigator_urls,

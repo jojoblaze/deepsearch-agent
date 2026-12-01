@@ -3,10 +3,10 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-import main as cli_main
-from config import Settings
+from deepsearch_agent import cli as cli_main
 from deepsearch_agent.agent.graph import build_graph
-from llm_factory import default_llm_factory
+from deepsearch_core.config import Settings
+from deepsearch_core.llm_factory import default_llm_factory
 
 _TIMEOUT_MESSAGE = "Error code: 408"
 
